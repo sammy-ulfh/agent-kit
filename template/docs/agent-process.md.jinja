@@ -4,7 +4,8 @@ An overview for people. The exact procedure that agents follow is in one place, 
 [linear-issue-workflow](../.claude/skills/linear-issue-workflow/SKILL.md), and the one for review
 comments is [address-review](../.claude/skills/address-review/SKILL.md). Values (team, project,
 states, labels, branches, commands) are in `.agent-kit/config.toml`;
-`python3 .agent-kit/hooks/kitconfig.py show` prints them.
+`python3 .agent-kit/hooks/kitconfig.py show` prints them. How to install, use and update the kit, step by step:
+<https://github.com/sammy-ulfh/agent-kit/blob/main/SETUP.md>.
 
 ## Who does what
 | Who | Does |
@@ -16,9 +17,9 @@ states, labels, branches, commands) are in `.agent-kit/config.toml`;
 | Linear state | What happens | Who moves it on |
 |---|---|---|
 | Todo | The issue has the template, one type label and `agent-ready`. The agent first checks that it is still valid: if it is outdated, it recommends a correction, adds `needs-human` and stops. Agents skip an issue with that label until you answer and remove it | Agent (`/next-issue`) |
-| In Progress | Worktree and branch `<type>/<id>-<words>` from the base, such as `feature/abc-42-email-login`, a short plan as a comment if the issue is not small, tests, code, verification, independent review | Agent, by opening the PR |
+| In Progress | Worktree and branch `<type>/<id>-<words>` from the base, such as `feature/{{ linear_team_key | lower }}-42-email-login`, a short plan as a comment if the issue is not small, tests, code, verification, independent review | Agent, by opening the PR |
 | In Review | You comment on the PR or the issue; `/address-review` makes the agent answer each point. It only acts on comments from the repository owner or collaborators | You, by merging |
-| Done | Set by the integration, never by an agent | — |
+| Done | Set by the integration when the PR is merged. An agent sets it only if you ask for it in the conversation because the integration failed, and after it checks that the PR is merged | — |
 
 One issue is one branch and one PR to the base branch (`develop`). The production branch (`main`)
 only receives PRs from the base branch, opened and merged by a human. Urgent fixes and reverts
@@ -44,10 +45,10 @@ follow the same path. Agents update a branch with `git merge origin/<base>`, nev
 - **Blocked:** commit, merge, push, pull and reset on protected branches; force push; `--no-verify`;
   rebase; merging PRs (`gh pr merge`, the GitHub API); PRs to production; reading or editing secret
   files (`paths.secrets`), also through a recursive search that would reach one; protected paths
-  and lockfiles; the verification stamp and everything inside `.git/`; deleting, archiving or
-  merging in Linear; branches with another name or start point.
+  and lockfiles (also deleting or moving one: a person does it); the verification stamp and everything inside `.git/`;
+  deleting, archiving or merging in Linear, with any server that has "linear" in its name; branches with another name or start point.
 - **Needs a human:** pushing to another remote, URL or branch; editing the agent setup
-  (`paths.setup`); writes through `gh api`, and GraphQL whose content is not visible; changing
+  (`paths.setup`); approving, submitting or changing a PR or its review with a Linear tool; writes through `gh api`, and GraphQL whose content is not visible; changing
   remotes or sensitive git settings; `git revert`, `git reset --hard` and `commands.ask`.
 - The guard fails closed: an internal error, a missing `python3` or script, or a timeout blocks the
   action. `pre-commit` refuses secret files and obvious secrets and runs `[commands].verify`;
@@ -111,7 +112,10 @@ pinned in `.agent-kit/hooks/scanners.py`.
 | Semgrep CE | Code patterns in the changed files (downloads the rules, telemetry off) | Shown only |
 
 - **Install:** CI installs them. On your machine: `python3 .agent-kit/hooks/scanners.py install`
-  (into `~/.cache/agent-kit/scanners`). Without them the local result says `NOT RUN`.
+  (into `~/.cache/agent-kit/scanners`). Without them the local result passes, but names the scanners that were `NOT RUN`.
+- **A vulnerable dependency:** first a compatible update without `--force`, then an upgrade, then an override with the
+  condition to remove it, and an exception last. The agent follows
+  [this order](../.claude/skills/secure-change/references/dependencies.md).
 - **Nothing to read:** the result is `NOTHING TO CHECK`, not `pass`. For OSV-Scanner it means that
   no dependency was checked: commit a lockfile.
 - **Missing or broken:** in CI, a required scanner that is missing fails the check. One that is
@@ -135,4 +139,10 @@ check (mandatory: it is what makes verification non-optional), block force pushe
 deletion, and leave the bypass list empty. With classic branch protection, also turn on "Do not
 allow bypassing the above settings": without it the rules do not apply to you, nor to an agent
 with your login. In private repositories, rulesets need GitHub Pro, Team or Enterprise Cloud.
-`scripts/agent-doctor.sh` checks both branches, or says that it could not find out.
+A person can create the ruleset with one command, after the check has run once in the repo:
+
+```bash
+python3 .agent-kit/hooks/kitconfig.py ruleset | gh api --method POST 'repos/{owner}/{repo}/rulesets' --input -
+```
+
+`scripts/agent-doctor.sh` checks each rule on both branches, or says that it could not find out.

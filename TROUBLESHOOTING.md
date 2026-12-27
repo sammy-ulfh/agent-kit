@@ -11,10 +11,13 @@ Find the message that you see. The steps are in [SETUP.md](SETUP.md), and the li
 | Linear does not let you create a label | It exists with other capitals, or in the whole workspace | Look for it in the list, and change its name |
 | You cannot install Linear in a GitHub organization | Only an owner of the organization can do it for all its repos | Ask an owner, or ask an administrator of the repo to install it only there |
 | The GitHub integration gives an error | It is out of date, or that GitHub organization is already connected to another Linear workspace | Disconnect it on GitHub, open <https://linear.app/reset> and connect it again. An organization can only be connected to one workspace |
-| The PR is open or merged, but the issue did not move | Linear cannot see the repo, or the automations are different | Check [4.1](SETUP.md#41-give-linear-access-to-your-repo) and [4.3](SETUP.md#43-set-the-automations). The PR must have the issue ID in its title |
+| The PR is open or merged, but the issue did not move | Linear cannot see the repo, or the automations are different | In the installation PR, stop there: do not merge until it works. Check [4.1](SETUP.md#41-give-linear-access-to-your-repo) and [4.3](SETUP.md#43-set-the-automations). The PR must have the issue ID in its title. Then close the PR and open it again. If the PR is already merged, move the issue by hand, or ask the agent: it checks first that the PR is merged |
 | The check `agent-verify` never starts | GitHub Actions is off in that repo | In the repo, open **Settings → Actions → General** and allow the actions |
 | `agent-verify` is not in the list of status checks | It did not pass in this repo in the last seven days | Finish [step 7](SETUP.md#7-merge-the-installation-into-develop), and come back |
 | `/mcp` does not show `linear` | Claude Code is open in another folder, you did not accept the server, or the kit is not in this branch | Run `git switch develop && git pull`, open `claude` in the project folder and accept the server |
+| `/setup-check` shows several Linear servers, or not the one of the project | Your Claude account or a plugin also has a connection to Linear, maybe with another account | In `/mcp`, turn off the others for this project and keep `linear` |
+| `/start-project` or the agent says that the installation issue does not exist | It was not created, or the ID in the branch name is another one | Create it yourself ([2.6](SETUP.md#26-create-the-issue-for-the-installation)) and correct the branch: `git branch -m chore/<id>-install-agent-kit` |
+| Creating the ruleset with the command gives an error 403 | Your plan does not include rulesets for this repo, or you are not an administrator | See [step 8](SETUP.md#8-protect-main-and-develop-on-github) |
 | The agent can read the issues but not change them | You chose read-only access, or did not include the team | In `/mcp`, choose `linear`, clear the authentication and log in again |
 
 ## When you install
@@ -51,7 +54,7 @@ Find the message that you see. The steps are in [SETUP.md](SETUP.md), and the li
 |---|---|---|
 | `No verification commands configured` | The list of commands that check your code is empty | Run `/start-project`, or fill in `verify` in `.agent-kit/config.toml` |
 | A command is not found, only on GitHub | CI does not have that tool | Add its setup step in `.github/workflows/agent-verify.yml`, between the two marks: there is an [example below](#the-tools-that-github-needs) |
-| `osv-scanner: FINDINGS`, sometimes without any change of yours | A dependency has a known vulnerability, maybe published today | Update it. If it does not affect you, a person can add an exception with a reason and an end date: there is an example in `.agent-kit/config.toml` |
+| `osv-scanner: FINDINGS`, sometimes without any change of yours | A dependency has a known vulnerability, maybe published today | In this order: a compatible update without `--force` (`npm audit fix`), an upgrade, never a downgrade, an override with the condition to remove it and, if it does not affect you, an exception for that advisory with a reason and an end date: there is an example in `.agent-kit/config.toml`, and only a person adds it |
 | `zizmor: FINDINGS` | One of your workflows, maybe an old one, has an insecure setting | Each line has the file and a link that explains the solution. The most common is `unpinned-uses`: use the [full commit SHA](#the-tools-that-github-needs) |
 | `semgrep: FINDINGS (advisory)` | Advice about the code. In the installation PR it points at a file of the kit | It never makes the check red. Read it and decide |
 | ``Pull requests to `main` must come from `develop` `` | The PR goes to the wrong branch | Change its base to `develop` |
@@ -87,13 +90,23 @@ Ruff: `extend-exclude = [".agent-kit"]`.
 | An issue has `needs-human` | The agent has a question, or cannot continue safely | Read its comment and answer there. Remove the label yourself and run the same command again, with the ID |
 | `/next-issue` says that the issue is outdated | The code or the plan changed after the issue was written | Read its recommendation. If you agree, change the text of the issue, remove `needs-human` and run `/next-issue <ID>`. If the work is already done or not needed, close the issue |
 | `[agent-kit] BLOCKED: ...` | The kit refused an action. The message says why | Usually the agent corrects itself. If the action is harmless, run it yourself in your terminal |
+| `... is a lockfile. Only a person deletes, moves or replaces it` | Without the lockfile, every dependency can change version at once | Read why the agent wants it. If you agree, run the command of the message yourself |
+| `Verification passed ... but these scanners were NOT RUN` | They are not installed on this computer | It is enough to push: GitHub runs them. To see their findings before, do [7.2](SETUP.md#72-optional-install-the-security-scanners) |
 | `Limit reached: stop, comment on the issue` | The checks failed three times on that branch | Read the comment, help the agent or correct the issue |
 
 ## In the doctor
 
 | What you see | Why | What to do |
 |---|---|---|
-| `your login can bypass it` | You are on the bypass list | Remove yourself from it |
+| A line under `Expected at this point of the setup` | A later step solves it | Go on. The line says which step |
+| `GitHub shows no ruleset` | It was not saved, or your plan does not include rulesets for this repo: GitHub gives the same empty answer | Look in **Settings → Rulesets**. If it is there, check its status and its branches. If GitHub says that it will not be enforced, it is your plan |
+| `is not enforced: set "Enforcement status" to Active` | The ruleset is Disabled, which is how GitHub creates it | Open it and choose **Active** |
+| `is active but has no rule for this branch` | The branch is not in its targets | Add `main` and `develop` in **Target branches** |
+| `requires ..., but the job is called ...` | The required check has another name, so GitHub waits for it forever | In **Require status checks to pass**, delete that one and add the name of the message |
+| `your login can bypass it`, or the `Bypass list` is not empty | Somebody is on the bypass list | Empty the list |
+| `also has a classic protection rule` | The branch has a ruleset and also an old rule | Delete the old one in **Settings → Branches** |
+| `does not have the form of an issue of the team` | The team key in the branch name is not the one of the config | Run the command of the message |
+| `has lockfiles of ... package managers` | Two tools were used in that folder, and each one installs different versions | Decide which one you use, and delete the lockfiles of the others yourself |
 | `could NOT check the protection` | GitHub did not answer. For example, your plan has no rulesets, or `gh` has no permission | Look at the ruleset on GitHub yourself |
 | `Claude Code ... is too old` | Old versions can skip the kit's guard when it takes too long | Run `claude update` |
 | `git hooks are not enabled`, but you call them from your own hooks | The doctor does not recognise that case | Check by hand that your hooks call the kit's, and ignore the line |

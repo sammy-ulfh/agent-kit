@@ -30,7 +30,9 @@ submits or changes a pull request or its review: the hook blocks the first ones 
 - Otherwise list issues in the configured **project** (always filter by it, even if the team
   has other projects), state = the `todo` state, label = the `ready` label, assignee empty or
   me. Drop issues with open blockers: a "blocked by" relation to an issue that is not Done,
-  or a `Blocked by: ID-n` line in the description naming an issue that is not Done. Skip issues
+  or a `Blocked by: ID-n` line in the description naming an issue that is not Done. An ID from an example is not a
+  blocker: one with another team key, that does not exist, or in a text that nobody filled in. If it exists but has
+  nothing to do with this issue, ask the human. Never turn an ID of a text into a Linear relation here. Skip issues
   with the `needs_human` label: they wait for an answer, and only the human removes the label.
 - Order by priority (Urgent, High, Medium, Low, then No priority), then oldest first. Take one.
 
@@ -149,7 +151,9 @@ Run each of these as its own command: the guard refuses them after a `cd`, insid
 
 ## 9. Status
 The GitHub–Linear integration should move the issue to `in_review` when the PR opens. Check;
-if it did not, set `in_review` yourself. **Never** set `done`.
+if it did not, set `in_review` yourself, and say it in the chat: the automation needs a correction. Do not set `done`.
+The only exception: the human asks for it in this conversation, for that issue, because the integration failed. First
+check that its PR is really merged: `gh pr view <n> --json state,mergedAt`.
 
 ## 10. Review feedback
 Use the `address-review` skill (`/address-review <ID or PR>`).

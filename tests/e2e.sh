@@ -76,6 +76,8 @@ for f in AGENTS.md AGENTS.project.md CLAUDE.md .claude/settings.json .mcp.json .
          .claude/skills/address-review/SKILL.md .claude/skills/setup-check/SKILL.md \
          .claude/skills/start-project/SKILL.md .claude/skills/plan-issues/SKILL.md \
          .claude/skills/secure-change/SKILL.md .claude/skills/secure-change/references/risks.md \
+         .claude/skills/secure-change/references/dependencies.md .claude/skills/start-project/references/existing-code.md \
+         .claude/skills/start-project/references/deliver-installation.md \
          .claude/agents/change-reviewer.md .agent-kit/readable-code.md .agent-kit/semgrep-requirements.txt \
          .claude/commands/next-issue.md scripts/agent-verify.sh scripts/agent-worktree.sh \
          scripts/agent-setup.sh scripts/agent-doctor.sh scripts/agent-update.sh .github/pull_request_template.md \
@@ -89,6 +91,10 @@ expect "git hooks enabled" test "$(git -C "$P" config --get core.hooksPath)" = "
 expect "the project setup is pending, in a line that a person sees" grep -q '^> \*\*Project setup: pending' "$P/AGENTS.project.md"
 expect "the common rules tell agents what to do then" grep -q 'Project setup: pending' "$P/AGENTS.md"
 expect "the installer points at /start-project" grep -q "/start-project" "$WORK/copy-empty.log"
+expect "and shows its three modes" bash -c "grep -q 'New project:' '$WORK/copy-empty.log' && grep -q 'Continue a project:' '$WORK/copy-empty.log' && grep -q 'Major change' '$WORK/copy-empty.log'"
+expect "the documents show the real team key" grep -q 'feature/abc-42-' "$P/docs/agent-process.md"
+expect "the issue template has no example ID" bash -c "grep -q '^Blocked by: none$' '$P/.agent-kit/templates/linear-issue.md' && ! grep -qE 'ABC-[0-9]' '$P/.agent-kit/templates/linear-issue.md'"
+expect_not "nothing is left to render" grep -rqE '\{\{ ?linear' "$P/docs" "$P/.agent-kit" "$P/.claude"
 expect_not "and does not ask for commands" grep -q "_commands" "$P/.copier-answers.yml"
 # A project without code: the provisional command that /start-project proposes is enough to deliver.
 set_commands "$P" '[]' '["python3 .agent-kit/hooks/kitconfig.py check"]'

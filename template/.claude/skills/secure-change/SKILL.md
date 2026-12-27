@@ -27,6 +27,9 @@ advisories: the project's own security page or its GitHub "Security" tab, or
 <https://osv.dev>. The table is general and does not cover your framework. If you could not
 check, say so in the PR.
 
+If the problem is a dependency with a known vulnerability, follow
+[references/dependencies.md](references/dependencies.md).
+
 ## 3. Implement
 Put each control in one place, next to the data, denying by default. Do not add controls for
 risks that do not apply: they are code someone must read.

@@ -12,16 +12,15 @@ To learn what the kit is and see the path in one diagram, read the [README](READ
 | [3. Prepare your repo](#3-prepare-your-repo) | Once per project |
 | [4. Connect Linear to GitHub](#4-connect-linear-to-github) | Once per project. The automations, once per Linear team. Your own account, once per person |
 | [5. Install the kit](#5-install-the-kit) | Once per project |
-| [6. Start the project](#6-start-the-project) | Once per project, and again before a big change |
+| [6. Start the project](#6-start-the-project) | Once per project, and again before a big change. The login in Linear, once per person |
 | [7. Merge the installation](#7-merge-the-installation-into-develop) | Once per project |
 | [8. Protect the branches](#8-protect-main-and-develop-on-github) | Once per project |
-| [9. Connect Claude Code to Linear](#9-connect-claude-code-to-linear) | The login, once per person. The check, once per project |
-| [10. Create your issues](#10-create-your-issues) | Once per stage of the project |
-| [11. First issue](#11-first-issue) | Every day, once per issue |
+| [9. Create your issues](#9-create-your-issues) | Once per stage of the project |
+| [10. First issue](#10-first-issue) | Every day, once per issue |
 
-**A second project in the same Linear team:** do 2.2 and 2.6, and then steps 3 to 11. In step 4, only add the new repo.
+**A second project in the same Linear team:** do 2.2 and 2.6, and then steps 3 to 10. In step 4, only add the new repo.
 
-**A teammate who joins later:** do step 1, clone the repo, run `scripts/agent-setup.sh` on `develop`, and do 4.2 and 9.1.
+**A teammate who joins later:** do step 1, clone the repo, run `scripts/agent-setup.sh` on `develop`, and do 4.2 and 6.2.
 
 **How to read a step.** *Why* says what it is for. *You should see* tells you that it worked: if you see something
 else, stop there and look in [Troubleshooting](TROUBLESHOOTING.md). **Not verified** marks a name on the screen that
@@ -247,7 +246,7 @@ The complete name is `feature/abc-42-email-login`. For the same issue, the commi
 #### If you use other names
 
 The names above work without changes. If your team must use others, write them in `.agent-kit/config.toml`. That file
-arrives in step 5, and step 6.6 reminds you.
+arrives in step 5, and step 6.7 reminds you.
 
 | What you changed | Where to write it |
 |---|---|
@@ -284,12 +283,15 @@ After you change the file, run `scripts/agent-setup.sh`. To see the names that t
    ## Notes
    Optional: files, links, screenshots.
 
-   Blocked by: ABC-12, or delete this line.
+   Blocked by: none
    ```
 
 4. In the properties of the template, choose the status `Todo` and the project of 2.2. If the team has more than one
    project, leave the project empty and choose it in each issue. **Do not add `agent-ready`**: you decide it for each issue.
 5. Save it.
+
+Write `Blocked by: none` as it is, without an example ID: an ID that somebody forgets there can be a real issue of your
+team.
 
 **You should see:** `Agent issue` in the list of templates. When you create an issue in this team, you can choose it with
 **Template**, next to the team name.
@@ -323,7 +325,8 @@ After you change the file, run `scripts/agent-setup.sh`. To see the names that t
 3. Choose the status `Todo`, the project of 2.2 and the label `chore`. Do not add `agent-ready`: you do this one yourself.
 4. Create it, and write down its ID.
 
-**You should see:** the issue in your project, with an ID. The examples below use `ABC-1`.
+**You should see:** the issue in your project, with an ID. The examples below use `ABC-1`. **You** create this issue: the
+agent stops if it does not exist.
 
 ## 3. Prepare your repo
 
@@ -472,7 +475,7 @@ place of these:
 - [ ] Linear can see my repo on GitHub, and my own account is connected.
 - [ ] An opened PR moves the issue to `In Review`, and a merged one to `Done`.
 
-Step 7 tests the connection with a real PR, and step 9 compares the names with your config.
+Step 7 tests the connection with a real PR, and `/start-project` compares the names with your config in step 6.
 
 ## 5. Install the kit
 
@@ -539,12 +542,35 @@ If you skip this step, the setup stays as *pending*: agents propose `/start-proj
 1. In the folder of your project, on the same branch as step 5, run `claude`.
 2. If it asks whether you **trust the folder**, say yes. Until you do, it ignores the permissions that the kit gives to
    the agent.
-3. If it asks about the `linear` server of this project, say yes. You log in to it in step 9.
-4. Write `/start-project`.
+3. If it asks about the `linear` server of this project, say yes.
 
-**You should see:** the agent looks at your repo and asks how you want to start.
+Do not close this session: 6.2 to 6.6 happen in it.
 
-### 6.2. Choose how you start
+**You should see:** a place to write a message.
+
+### 6.2. Connect it to Linear
+
+*Once per person.* **Why:** the agent reads and changes the issues with your Linear account, and `/start-project` starts
+by checking your team, your project and the installation issue. Claude Code talks to other services through *MCP*, and
+the kit already added the address of Linear.
+
+1. In the same session, write `/mcp`.
+2. Choose `linear`, choose the option to authenticate, and log in with your browser.
+3. On the page of Linear, **choose only the team of this project**, not all of them: the agent does not need the others.
+   Do **not** choose read-only access, because the agent must change issues.
+4. Go back to the terminal.
+5. If the list has another server with `linear` in its name, such as a connector of your Claude account, turn it off for
+   this project. It can use another account, and the agent must use only one.
+
+**You should see:** `/mcp` shows `linear` as connected.
+
+**If it fails:** see [When you prepare Linear and GitHub](TROUBLESHOOTING.md#when-you-prepare-linear-and-github).
+
+### 6.3. Choose how you start
+
+1. In the same session, write `/start-project`.
+2. Read the problems that it finds first, such as a missing label, an old rule that contradicts the kit or a dependency
+   with a known vulnerability. It says who solves each one.
 
 The agent recommends one of these, and you decide:
 
@@ -556,16 +582,20 @@ The agent recommends one of these, and you decide:
 
 **You should see:** questions about your project.
 
-### 6.3. Answer the questions
+### 6.4. Answer the questions
 
 1. Answer a few at a time. The agent recommends answers.
 2. If you do not know something, say **"I don't know yet"**: it stays as an open question.
+3. Say in which language your application shows its texts, and if the existing code and comments keep theirs. The
+   documents, commits, PRs and issues are always in English.
+
+It also checks what you say about PRs, branches and issues, and tells you if something is different.
 
 If the repo is public, it asks you before it writes prices or strategy.
 
 **You should see:** the questions stop when it knows enough, and it proposes commands.
 
-### 6.4. Approve the commands
+### 6.5. Approve the commands
 
 **Why:** the kit runs these commands to check every change.
 
@@ -578,9 +608,10 @@ needs a tool to run the commands, such as Node, it also proposes that change.
 
 **You should see:** the result of each command.
 
-### 6.5. Confirm the summary
+### 6.6. Confirm the summary
 
-1. Read the summary of what it will write. It writes nothing before you confirm.
+1. Read the summary of what it will write. It writes nothing before you confirm. If you had rules for agents or a process
+   document, it says what happens to each rule: it stays, the kit replaces it, or you decide.
 2. Correct what is wrong, and confirm.
 3. Claude Code asks for permission to edit files of the setup. Say yes if they are the ones in the summary.
 
@@ -596,7 +627,7 @@ needs a tool to run the commands, such as Node, it also proposes that change.
 **If it fails:** see
 [When you start the project or create issues](TROUBLESHOOTING.md#when-you-start-the-project-or-create-issues).
 
-### 6.6. Read the files
+### 6.7. Read the files
 
 **Why:** every agent will trust them.
 
@@ -605,7 +636,6 @@ needs a tool to run the commands, such as Node, it also proposes that change.
    [this table](#if-you-use-other-names) says.
 3. If there are files that agents must never change, list them in `[paths]` of the same file, for example
    `protected = ["db/migrations/**"]`.
-4. Write `/exit` to close Claude Code.
 
 **You should see:** `python3 .agent-kit/hooks/kitconfig.py show` prints your team key, project, statuses, labels and
 commands.
@@ -614,16 +644,21 @@ commands.
 
 *Once per project.* **Why:** agents start from `develop` on GitHub, so the kit must be there before the first issue.
 
+**Who does it?** Choose one:
+- **The agent.** At the end of `/start-project`, say that it delivers the installation. It does 7.1, 7.3 and 7.4 for you,
+  after another agent reviews the files, and stops before the merge. You check both automations and do 7.5.
+- **You.** Write `/exit` to close Claude Code, and follow the steps.
+
 ### 7.1. Check the setup
 
 1. Run `scripts/agent-setup.sh`. It connects the kit to your repo.
 2. Run `scripts/agent-doctor.sh`. It only looks and reports: `✓` is fine, `!` is a warning and `✗` is something to fix.
 
-**You should see:** the only `✗` or `!` left are about:
-- the protection of `develop` and `main` on GitHub: you do that in step 8;
-- scanners that are not installed here: 7.2 is optional.
+**You should see:** no `✗`. At the end, under `Expected at this point of the setup`, are the lines that a later step
+solves: the rules of `develop` and `main` (step 8) and the scanners (7.2, optional). On a private repo with a Free plan,
+a `!` says that it could not check the rules.
 
-**If it fails:** if it says that no `verify` command is configured, go back to 6.4. For any other line, see
+**If it fails:** if it says that no `verify` command is configured, go back to 6.5. For any other line, see
 [In the doctor](TROUBLESHOOTING.md#in-the-doctor).
 
 ### 7.2. Optional: install the security scanners
@@ -647,7 +682,7 @@ you push.
    git push -u origin chore/abc-1-install-agent-kit
    ```
 
-**You should see:** the commit runs your checks and shows `✓ Verification passed.`
+**You should see:** the commit runs your checks and shows `✓ Verification passed for the project's commands`.
 
 **If it fails:** see [When you commit or push](TROUBLESHOOTING.md#when-you-commit-or-push).
 
@@ -667,10 +702,13 @@ you push.
    project this is normal the first time, because it also finds old problems: a dependency with a known vulnerability,
    or a workflow with insecure settings.
 
-**You should see:** `agent-verify` in green, and `ABC-1` in `In Review` in Linear.
+**You should see:** `agent-verify` in green.
 
-**If it fails:** see [In the `agent-verify` check](TROUBLESHOOTING.md#in-the-agent-verify-check). If the issue did not
-move, see [When you prepare Linear and GitHub](TROUBLESHOOTING.md#when-you-prepare-linear-and-github).
+**Test the first automation:** look at `ABC-1` in Linear. It must be in `In Review`, and nobody moved it by hand.
+**If it did not move in a few minutes, stop here and do not merge.** Correct the
+[connection](TROUBLESHOOTING.md#when-you-prepare-linear-and-github), close the PR and open it again.
+
+**If the check fails:** see [In the `agent-verify` check](TROUBLESHOOTING.md#in-the-agent-verify-check).
 
 ### 7.5. Merge it
 
@@ -681,10 +719,13 @@ move, see [When you prepare Linear and GitHub](TROUBLESHOOTING.md#when-you-prepa
    git switch develop && git pull
    ```
 
-**You should see:** `ls scripts` shows the `agent-*.sh` files, and `ABC-1` is in `Done` in Linear. If it is not, correct
-the automations of 4.3 and move this issue by hand.
+**You should see:** `ls scripts` shows the `agent-*.sh` files.
 
-`main` gets the kit later, with your first PR from `develop` to `main` ([11.6](#116-publish)).
+**Test the second automation:** `ABC-1` must move to `Done` by itself. **If it does not, stop here**: correct the
+automations of [4.3](#43-set-the-automations) before the next issue, because every issue depends on them. Then move this
+one by hand, or ask the agent to do it: it checks first that the PR is really merged.
+
+`main` gets the kit later, with your first PR from `develop` to `main` ([10.6](#106-publish)).
 
 ## 8. Protect `main` and `develop` on GitHub
 
@@ -696,7 +737,35 @@ result, but it stops nothing. You can make the repo public, pay for a plan that 
 If you do that, never push to `main` or `develop` directly, and never merge a PR with a red check: nothing else will stop
 you.
 
-Do this step after step 7: GitHub only lets you require a check that passed in the repo in the last seven days.
+**Do this step after step 7, not before:** GitHub only lets you require a check that passed in the repo in the last seven
+days, so `agent-verify` must have run once.
+
+Choose **A** or **B**. They create the same rules.
+
+### A. With one command
+
+It creates a ruleset from your config: your protected branches, and the real name of the check. **You** run it, not the
+agent, and you must be an administrator of the repo.
+
+1. Read what it will create:
+
+   ```bash
+   python3 .agent-kit/hooks/kitconfig.py ruleset
+   ```
+
+2. Create it, one time only:
+
+   ```bash
+   python3 .agent-kit/hooks/kitconfig.py ruleset | gh api --method POST 'repos/{owner}/{repo}/rulesets' --input -
+   ```
+
+   Write `{owner}/{repo}` as it is: `gh` replaces it.
+3. With a team, open the ruleset on GitHub and set **Required approvals** to 1 or more. The command uses 0.
+
+**If it fails:** an error 403 usually means that your plan does not include rulesets for this repo, or that you are not an
+administrator.
+
+### B. With the menus
 
 1. Open your repo on GitHub and click **Settings**.
 2. In the left sidebar, under "Code, planning, and automation", click **Rulesets**, and then **Rulesets** again.
@@ -718,52 +787,42 @@ Do this step after step 7: GitHub only lets you require a check that passed in t
    | Block force pushes | On |
 
 5. Leave the rest as it is, and click **Create**.
-6. In your project, run `scripts/agent-doctor.sh`.
 
-**You should see:** for both branches, ``✓ GitHub requires a pull request and the `agent-verify` check``. Without a plan
+### Check the rules
+
+In your project, run `scripts/agent-doctor.sh`.
+
+**You should see:** four `✓` for each branch, one per rule, and each one ends with `is on, also for you`. Without a plan
 that allows it, you see that the doctor could not check the protection.
 
 **If it fails:** see [In the doctor](TROUBLESHOOTING.md#in-the-doctor). If you cannot find `agent-verify`, see
 [When you prepare Linear and GitHub](TROUBLESHOOTING.md#when-you-prepare-linear-and-github).
 
+### Optional rules
+
+None is necessary. Each one protects something more, and costs something:
+
+| Rule | What you get | What it costs |
+|---|---|---|
+| Required approvals: 1 or more | Another person reads each PR. It also stops an agent with your login from merging alone | You cannot approve your own PR, so it blocks you if you work alone |
+| Dismiss stale pull request approvals when new commits are pushed | Nobody merges changes that came after the approval | You approve again after each correction |
+| Require approval of the most recent reviewable push | The last person who pushed cannot be the only one who approves | It needs two people |
+| Require conversation resolution before merging | No comment is forgotten | You close each thread by hand: the agent answers them, but never resolves them |
+| Require branches to be up to date before merging | The check runs on the final result | After each merge, the other PRs must be updated and checked again |
+| Require signed commits | Each commit has a verified author | You must configure the signature first, also for the agent, or nothing can be merged |
+
+**Do not turn on "Require linear history"**: it refuses merge commits, and the kit uses them to update branches and to
+publish `develop` to `main`.
+
 These rules do not stop an agent that uses your login from merging a green PR. See
 [What really protects you](README.md#what-really-protects-you).
 
-## 9. Connect Claude Code to Linear
-
-### 9.1. Log in to Linear
-
-*Once per person.* **Why:** the agent reads and changes the issues with your Linear account. Claude Code talks to other
-services through *MCP*, and the kit already added the address of Linear.
-
-1. In the folder of your project, on `develop`, run `claude`. If it asks, trust the folder and accept the `linear`
-   server.
-2. Write `/mcp`.
-3. Choose `linear`, choose the option to authenticate, and log in with your browser.
-4. On the page of Linear, do **not** choose read-only access, because the agent must change issues. If it asks for the
-   teams, include yours.
-5. Go back to the terminal.
-
-**You should see:** `/mcp` shows `linear` as connected.
-
-**If it fails:** see [When you prepare Linear and GitHub](TROUBLESHOOTING.md#when-you-prepare-linear-and-github).
-
-### 9.2. Compare Linear with your config
-
-*Once per project.* **Why:** a name that is different by one letter makes the agent find nothing.
-
-1. In the same session, write `/setup-check`. It changes nothing.
-2. For each `✗`, do what it says and run it again.
-
-**You should see:** a table with `✓` in every line. If GitHub could not enforce step 8, the doctor's part still has a
-warning about it.
-
-## 10. Create your issues
+## 9. Create your issues
 
 *Once per stage: a group of related issues, normally up to 10.* **Why:** the agent works on one issue at a time. A good
 issue is one small change that fits in one PR, with criteria that somebody can check.
 
-### 10.1. Write them
+### 9.1. Write them
 
 Choose one way. You can mix them:
 
@@ -774,7 +833,7 @@ Choose one way. You can mix them:
 | **In conversation** | Write `/plan-issues` and a topic, such as `/plan-issues discount codes`. It asks what it needs to know |
 | **Directly in Linear** | Write them yourself, as below |
 
-**With `/plan-issues`:** write it in Claude Code, in the same session of step 9 or in a new one on `develop`. Read the
+**With `/plan-issues`:** write it in Claude Code, in a session on `develop`. Read the
 complete list that it shows, correct it, and approve it. It must create nothing until you do.
 
 **Directly in Linear**, for each issue:
@@ -791,7 +850,7 @@ complete list that it shows, correct it, and approve it. It must create nothing 
 **If it fails:** see
 [When you start the project or create issues](TROUBLESHOOTING.md#when-you-start-the-project-or-create-issues).
 
-### 10.2. Say which ones are ready
+### 9.2. Say which ones are ready
 
 **Why:** `agent-ready` is your permission. **Only you decide it**, when the issue is clear and has no open questions.
 
@@ -800,19 +859,19 @@ complete list that it shows, correct it, and approve it. It must create nothing 
 
 **You should see:** `agent-ready` only on the issues that you chose.
 
-## 11. First issue
+## 10. First issue
 
 *Every day, once per issue.* In this example, the ID of the issue is `ABC-2`. Which one do you choose the first time?
 - **New project without code:** the first one of `/plan-issues`, because it creates the minimum project with a real check.
 - **Project with code:** a small one.
 
-### 11.1. Start the agent
+### 10.1. Start the agent
 
 1. If Claude Code is still open, write `/exit`, so that the issue starts in a clean session.
 2. In the folder of your project, on `develop`, run `claude`.
 3. Write `/next-issue ABC-2`.
 4. If Claude Code asks for permission during the work, read the command, and say yes only if you understand it. To
-   choose how often it asks, read [Permission modes](template/docs/agent-process.md#permission-modes).
+   choose how often it asks, read "Permission modes" in `docs/agent-process.md`, in your project.
 
 Without an ID, `/next-issue` takes the issue with `agent-ready` that has the highest priority. With an ID, it takes
 that one, also without the label: naming it is your approval.
@@ -829,7 +888,7 @@ that one, also without the label: naming it is your approval.
 The comments and the PR appear under your name, because the agent uses your logins. It has finished
 when you see the link to the PR.
 
-### 11.2. If the agent stops
+### 10.2. If the agent stops
 
 The issue has the label `needs-human` and a comment with the reason: the agent has a question, or the issue is outdated
 or incomplete.
@@ -841,7 +900,7 @@ or incomplete.
 **You should see:** the agent continues. For other problems, see
 [When the agent works](TROUBLESHOOTING.md#when-the-agent-works).
 
-### 11.3. Review the PR
+### 10.3. Review the PR
 
 **Why:** the agent and the scanners can miss problems. You decide what enters your code.
 
@@ -853,7 +912,7 @@ or incomplete.
 
 **You should see:** a table in the PR with each acceptance criterion and its evidence.
 
-### 11.4. If something must change
+### 10.4. If something must change
 
 1. In the PR on GitHub, click **Files changed**, put the mouse over a line, click **+**, write your comment and click
    **Start a review**.
@@ -863,7 +922,7 @@ or incomplete.
 **You should see:** new commits in the same PR, and an answer to each comment. The agent only acts on
 comments from the owner of the repo and people who can write in it.
 
-### 11.5. Merge the PR
+### 10.5. Merge the PR
 
 1. On GitHub, click **Merge pull request** and then **Confirm merge**. The agent must not do it.
 2. Close the Claude Code session of that issue with `/exit`.
@@ -876,7 +935,7 @@ comments from the owner of the repo and people who can write in it.
 
 **You should see:** the issue in `Done`, and your folder without the worktree next to it.
 
-### 11.6. Publish
+### 10.6. Publish
 
 *When you want to publish.* **Why:** `main` has what you publish, and only a person changes it. The check refuses a PR to
 `main` from any other branch, so urgent fixes go through `develop` too.
@@ -911,7 +970,7 @@ comments from the owner of the repo and people who can write in it.
 - [ ] `scripts/agent-doctor.sh` ends with `OK`. On a private repo with a Free plan, it warns that it
       could not check the protection.
 - [ ] `AGENTS.project.md` says `Project setup: done`.
-- [ ] `/setup-check` shows `✓` in every line.
+- [ ] `/setup-check` shows `✓` in every line. Run it again now: it changes nothing.
 - [ ] GitHub shows the ruleset as **Active** for `main` and `develop` (not possible on a private repo with a
       Free plan).
 - [ ] The PR of your first issue had a green `agent-verify` check.
@@ -965,6 +1024,6 @@ Good to know:
 
 ## What was tested
 
-The local steps were followed on Linux with temporary repos. The steps in Linear and GitHub (2, 4, 8, 9, and the PRs)
+The local steps were followed on Linux with temporary repos. The steps in Linear and GitHub (2, 4, 6.2, 8, and the PRs)
 were **not tested with real accounts**: the menus come from the official docs, read on 2026-12-27, and can change. See
 [Not verified](MAINTAINING.md#not-verified).

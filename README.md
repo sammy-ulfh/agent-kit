@@ -22,7 +22,7 @@ A *pull request* (PR) is a proposal to change the code, which you can review bef
 ```mermaid
 flowchart TD
   I["Install the kit"] --> S["/start-project: describe the project"]
-  S -->|"Merge the PR. The first time, also connect Linear and GitHub"| P["/plan-issues: create the issues of this stage"]
+  S -->|"Merge the PR. The first time, also protect the branches on GitHub"| P["/plan-issues: create the issues of this stage"]
   P --> A["You say which issues are ready"]
   A --> N["/next-issue: the agent does one issue and opens a PR"]
   N --> R["You review the PR"]
@@ -39,7 +39,7 @@ You write the commands in Claude Code:
 | Command | What it is for | When |
 |---|---|---|
 | `/start-project` | It looks at your repo, asks what is missing and writes down what the project is, for the agents | **Once**, and again before a big change |
-| `/setup-check` | It checks that Linear is ready for the agents. It changes nothing | **Once**, after you connect Linear |
+| `/setup-check` | It checks your computer, GitHub and Linear, and says which Linear connection the agent uses. It changes nothing | **Once**, at the end of the setup. `/start-project` also uses it |
 | `/plan-issues` | It turns those documents, your own list or a conversation into small issues, and compares them with your code | **Once per stage**: a group of related issues, normally up to 10 |
 | `/next-issue` | It takes the next ready issue, or the one that you name, checks that it is still valid, and works on it until there is a PR | **Every day**, once per issue |
 | `/address-review ABC-42` | It corrects or answers each comment of your review. `ABC-42` is the ID of the issue | **When you ask for changes** in a PR |
@@ -55,7 +55,7 @@ You write the commands in Claude Code:
   the branch where work is collected.
 
 The kit works for a new project, for one that you want to continue, and for a major change or migration. SETUP has
-[an example of each](SETUP.md#62-choose-how-you-start).
+[an example of each](SETUP.md#63-choose-how-you-start).
 
 ## What you get
 
@@ -105,13 +105,13 @@ flowchart LR
 
 | Protection | Examples | Its limit |
 |---|---|---|
-| **Blocked on your computer**, by the guard and the Git hooks (checks that Git runs before each commit) | The agent cannot push to `main` or `develop`, merge a PR, push or open a PR before the checks pass, read `.env` files or delete in Linear | The guard reads the text of a command, so it cannot see what a script does inside. It also blocks some harmless commands |
-| **Asked first**, by the guard | Changes to the setup files, or deleting folders | You decide: read before you say yes |
+| **Blocked on your computer**, by the guard and the Git hooks (checks that Git runs before each commit) | The agent cannot push to `main` or `develop`, merge a PR, push or open a PR before the checks pass, read `.env` files, delete a lockfile, or delete in Linear | The guard reads the text of a command, so it cannot see what a script does inside. It also blocks some harmless commands |
+| **Asked first**, by the guard | Changes to the setup files, deleting folders, or approving a PR through Linear | You decide: read before you say yes |
 | **Only an instruction** to the agent | Create no issue without your approval, add `agent-ready` only to the issues you name, get the independent review, stop when in doubt | Nothing prevents a mistake: look at the result |
 | **Depends on GitHub** | No merge without a PR and a green check | Only if you [create the rules](SETUP.md#8-protect-main-and-develop-on-github). A private repo with a Free plan cannot have them |
 | **Depends on you** | Your review, and the merge | The agent uses your login, so GitHub does not stop it from merging. For a real barrier, give it an account that cannot merge, or require the approval of another person |
 
-The complete list is in [How we work with agents](template/docs/agent-process.md#what-the-kit-enforces-on-your-machine-agent-guard-and-git-hooks).
+The complete list is in [How we work with agents](template/docs/agent-process.md.jinja), in "What the kit enforces on your machine".
 
 ## What it does not do
 

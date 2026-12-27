@@ -22,26 +22,33 @@ _tasks:
   - command: "bash scripts/agent-setup.sh"
 _message_after_copy: |
   agent-kit installed. Next, on this same branch and before you commit:
-    1. Open Claude Code here (`claude`) and run /start-project.
-    2. Read the files that it writes, and correct what is wrong.
-    3. Continue with step 7 of SETUP.md, in the agent-kit repo: "Merge the installation".
+    1. Open Claude Code in this folder: `claude`. Trust the folder, and accept the `linear` server.
+    2. In that session, connect it to Linear: write /mcp, choose `linear`, log in, and choose only the
+       team of this project.
+    3. In the same session, write /start-project and choose how you start:
+         - New project: an idea, and little or no code.
+         - Continue a project: there is code, and it goes on in the same direction.
+         - Major change or migration: the stack, the data or the product will change.
+    4. Read the files that it writes, and correct what is wrong.
+    5. Merge the installation: step 7 of the guide.
+  These are steps 6 and 7 of https://github.com/sammy-ulfh/agent-kit/blob/main/SETUP.md
 
 project_name:
   type: str
-  help: Project name (used in AGENTS.project.md and the config)
+  help: Name of the project, for people. It appears in the files of the kit
   validator: "{% if not project_name.strip() %}Required{% endif %}"
 
 linear_team_key:
   type: str
-  help: Linear team key in capitals (issue IDs look like ABC-42)
+  help: Key of the Linear team, in capitals. It is the part of an issue ID before the dash (ABC in ABC-42), not the team name
   validator: "{% if not (linear_team_key | regex_search('^[A-Z][A-Z0-9]{0,9}$')) %}Use capitals and digits, e.g. ABC{% endif %}"
 
 linear_project:
   type: str
-  help: Linear project agents take issues from (exact name)
+  help: Name of the Linear project, exactly as in Linear. Agents only take issues from it
   validator: "{% if not linear_project.strip() %}Required{% endif %}"
 
 codex_antigravity:
   type: bool
   default: false
-  help: Also install the files for Codex and Antigravity? (not verified with either)
+  help: Also add files for two other agents, Codex and Antigravity? Say no if you only use Claude Code (they were not tested)

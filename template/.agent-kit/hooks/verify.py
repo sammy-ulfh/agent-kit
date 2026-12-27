@@ -172,7 +172,7 @@ def main() -> int:
     passed = all(r["ok"] for r in results)
 
     if args.pre_commit or args.ci:
-        scope = " of the project's commands (the scanners do not run before a commit)" if args.pre_commit else ""
+        scope = " for the project's commands (the scanners do not run before a commit)" if args.pre_commit else ""
         print(f"✓ Verification passed{scope}{not_run(results)}" if passed else "✗ Verification failed.")
         if args.report:
             write_report(args.report, root, results, f"PASSED{not_run(results)}" if passed else "FAILED")

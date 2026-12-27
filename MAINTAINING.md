@@ -8,16 +8,16 @@ update it in [SETUP.md](SETUP.md).
 | Part | Where | Key points |
 |---|---|---|
 | Install and update | `copier.yml`, `scripts/agent-update.sh`, `integrate.py` | From `main` with an explicit `--vcs-ref main`. The answers are validated. Files that already exist are merged by `scripts/agent-setup.sh`. Codex and Antigravity are one question, off by default |
-| Config | `.agent-kit/config.toml`, `kitconfig.py` | The only source of values. Every key is required, except the two lists of examples (`commands.forbidden`, `scanners.exceptions`). Unknown keys are errors, and with an invalid config the guard blocks |
+| Config | `.agent-kit/config.toml`, `kitconfig.py` (also `ruleset`: the GitHub rules as JSON) | The only source of values. Every key is required, except the two lists of examples (`commands.forbidden`, `scanners.exceptions`). Unknown keys are errors, and with an invalid config the guard blocks |
 | Guard | `pre_tool_guard.py` (rules), `shell.py` (splits a command into simple ones) | Allow list for `git push` and `gh pr create`, which must run as their own command. Everything else is allowed unless a rule recognises a problem |
 | Verification | `scripts/agent-verify.sh` → `verify.py` | Scanners, then the project's commands, without git's local variables. The stamp `<git-common-dir>/agent-kit/verified/<sha>` exists only while the latest result of that commit is a pass |
 | Git hooks | `.agent-kit/githooks/`, `git_hooks.py` | Secret files, obvious secrets (prints file, line and kind, never the value), commit message |
 | CI | `.github/workflows/agent-verify.yml` | Job `agent-verify`: every PR, again when its base changes. PRs to production only from the base branch |
 | Worktrees | `scripts/agent-worktree.sh` → `worktree.py` | `../<repo>-<ID>`, from `origin/develop` with `--no-track`. A branch that is already on the remote gets its upstream |
-| Doctor | `scripts/agent-doctor.sh` → `doctor.py` | Read-only. Checks the versions of Git and Claude Code. Requires GitHub protection that your own login cannot bypass, or says that it could not find out |
+| Doctor | `scripts/agent-doctor.sh` → `doctor.py` | Read-only. Checks the versions of Git and Claude Code, the lockfiles and the branch name. One line per GitHub rule and branch, with its reason. The level `later` is for what a later step of SETUP.md solves, and does not count as a problem |
 | Project context | `.claude/skills/start-project/`, `AGENTS.project.md.jinja` | Instructions only, no code. The status is the line `Project setup: pending` or `done`: `AGENTS.common.md` and the skills look for those exact words. A file without the line, from an older install, is not pending |
 | Planning | `.claude/skills/plan-issues/` | Instructions only. It creates nothing without approval, and adds `agent-ready` only to the issues that the user names |
-| Procedure | `.claude/skills/` | `linear-issue-workflow` owns it. `docs/agent-process.md` is the overview and has the list of what the guard cannot see |
+| Procedure | `.claude/skills/` | `linear-issue-workflow` owns it. What only some projects need is in the `references/` of each skill, and is read when it is necessary. `docs/agent-process.md` is the overview and has the list of what the guard cannot see |
 | Independent review | `.claude/agents/change-reviewer.md` | Read, Grep and Glob only. At most 3 correction rounds, by instruction |
 
 All these paths are inside `template/`, except `copier.yml`. Only `template/` is installed in projects:
@@ -128,8 +128,12 @@ The last review was on **2026-12-26**. Repeat it about every three months, or wh
    Linux x86_64, with Copier 9.19.2 and Python 3.11 and 3.14: other versions were not tried.
 9. **Codex and Antigravity.** They have no `change-reviewer`: the skill tells them to write "Independent review:
    not done".
-10. **Linear tool names.** Some come from use, not from documentation. The Linear blocks work by pattern (`delete`,
-    `archive`, `merge`…).
+10. **Linear tool names.** Linear's docs do not list them. In December 2026 its server changed from names such as
+    `save_issue` and `merge_diff` to `CreateIssue`, `UpdateIssue` and `MergePullRequest`, and some clients still see the old
+    ones. The names in `LINEAR_TOOLS` (`integrate.py`) come from use and from public reports, read on 2026-12-27:
+    [names of the new style](https://github.com/qgadrian/aidrian/issues/1212), [old and new](https://github.com/c0d3ster/nightlight/pull/200)
+    and [a list of the old style](https://www.runlayer.com/integrations/mcp/linear). A wrong name only makes Claude Code ask. The
+    blocks work by pattern (`delete`, `archive`, `merge`…), for any server with "linear" in its name.
 11. **How much the reviewer misses in real code.** It was only tried in a few runs, on a small app with obvious flaws.
     On 2026-12-27, with Claude Code 2.1.358 (Sonnet 5.6), it reviewed three synthetic changes once each. In a webhook
     without a signature or protection against repeats, and in a purchase that trusted the price of the browser, it found
@@ -151,7 +155,7 @@ The last review was on **2026-12-26**. Repeat it about every three months, or wh
 - **A PR can weaken its own check**, because CI runs the workflow, config and scripts of the PR. Review `.github/`,
   `.agent-kit/`, `.claude/` and `scripts/agent-*.sh` yourself.
 - **The guard reads the text of a command.** It cannot see inside scripts, aliases or variables: the list is in
-  [How we work with agents](template/docs/agent-process.md#what-the-guard-cannot-see). A person can always skip local
+  [How we work with agents](template/docs/agent-process.md.jinja), "What the guard cannot see". A person can always skip local
   hooks.
 - Gitleaks looks at the commits of the branch, not at older history. OSV-Scanner skips `.agent-kit/`, whose only
   dependencies are Semgrep's; the e2e test checks those.
@@ -163,8 +167,8 @@ The last review was on **2026-12-26**. Repeat it about every three months, or wh
 
 - **`agent-ready` is protected by an instruction, not by the guard.** The Linear tools that create and edit issues are
   allowed without asking, and the guard does not look at labels. The same is true for "wait for the approval before
-  creating issues". To be asked each time, remove `mcp__linear__save_issue` from `allow` in `.claude/settings.json` and add
-  it to `ask`: setup adds it to `allow` again, but `ask` has priority.
+  creating issues". To be asked each time, add `mcp__linear__save_issue`, `mcp__linear__CreateIssue` and
+  `mcp__linear__UpdateIssue` to `ask` in `.claude/settings.json`: it has priority over `allow`.
 - **`/start-project` depends on the model.** It is told to separate facts from assumptions and to write nothing before
   the confirmation. The guard only makes Claude Code ask before each edit of `AGENTS.project.md`, the config and the
   workflow, not of `docs/project/`. Read what it writes.
@@ -173,7 +177,7 @@ The last review was on **2026-12-26**. Repeat it about every three months, or wh
 
 | What happens | Impact |
 |---|---|
-| Moving, deleting or restoring whole setup folders is allowed without asking: `mv .claude /tmp/x`, `git rm -r .agent-kit`, `git checkout HEAD~1 -- .agent-kit`, `cp x .claude/` | An agent can switch off its own guard by accident. It shows in the PR diff, and in the next `agent-setup.sh --check` |
+| Moving, deleting or restoring whole setup folders is allowed without asking: `mv .claude /tmp/x`, `git rm -r .agent-kit`, `git checkout HEAD~1 -- .agent-kit`, `cp x .claude/`. A single file of the setup does ask, also with `git rm` and `git mv` | An agent can switch off its own guard by accident. It shows in the PR diff, and in the next `agent-setup.sh --check` |
 | These harmless commands are denied: `echo .env >> .gitignore`, `git check-ignore .env`, `test -f .env`, `ls -la .env`, `jq '.env' package.json`, `tar --exclude=.env …`, `cp package-lock.json /tmp/`. These ask: `cp AGENTS.md /tmp/`, `grep -rn 'DROP TABLE' db`, a commit message with `drop table` | Annoying, not unsafe: run them yourself or say yes |
 | Setup stops half-way when `.gitignore`, `AGENTS.md` or `CLAUDE.md` is not UTF-8. A verification command that prints other bytes also ends in an error | The install fails with a traceback, before the git hooks are enabled. Convert the file to UTF-8 and run setup again |
 | The doctor shows ✗ for a project that calls the kit's hooks from its own `.git/hooks`, and for commands that start with a shell builtin such as `source` | A ✗ that you cannot fix. Ignore it after checking by hand |
@@ -187,10 +191,27 @@ The last review was on **2026-12-26**. Repeat it about every three months, or wh
 | `change-reviewer` often gives the line of the diff file instead of the line of the code file: seen in the three runs of 2026-12-27 | The line can be past the end of the file. The path and the scenario were right: look for the code that it describes |
 | A wrong placeholder in `branches.worktree_path` is not reported as a config error | `scripts/agent-worktree.sh` stops with a `KeyError` |
 
+## Left for later
+
+Ideas from the first real installation that were not done, with the reason:
+
+| Idea | Why not now |
+|---|---|
+| A baseline mode, which accepts every finding that was already there | It would hide old vulnerabilities, and a new one in the same package. An exception per advisory, with an end date, is more work but each one is a decision |
+| Exceptions for a whole package | The same reason: they would also accept the next advisory |
+| Scheduled scans | They need a workflow that runs without a PR, and somebody who reads the result. Until then, a new advisory shows up in the next PR |
+| Reuse the result of a verification | The stamp already avoids running it again for the same commit. More than that can deliver code that nobody checked |
+| Change how the scanners are downloaded | The pinned versions and checksums work. It needs its own review |
+
 ## Technical decisions
 
 | Decision | Reason |
 |---|---|
+| The allow list names each Linear tool, without wildcards, in both naming styles | A wildcard also allows the tools that Linear adds later. Setup deletes the old wildcards of the kit |
+| A Linear tool that approves, submits or changes a pull request asks, and is not blocked | It can be what the person wants. Merging is always blocked |
+| Reference files inside a skill | `/start-project` is read in every run, but old rules, lockfiles or the first delivery are only in some |
+| The installer renders `agent-process.md` and the issue template | They show the real team key. If the key changes later, only the examples are old |
+| A person creates the ruleset, with a command that the config generates | The JSON cannot have a wrong name, and changing the protection of the repo is not a decision of the agent |
 | `git push` and `gh pr create` only as their own command and by exact name; `git push origin HEAD` is refused too | The guard checks the branch and the stamp before the command starts, so nothing may change them in between. An allow list is short and fails on the safe side |
 | The agent enters the worktree with `EnterWorktree` instead of `cd X && ...` | The worktree is outside the project folder, and there Claude Code resets a `cd` after each command. Inside a worktree it also blocks edits to the main checkout |
 | A splitter for shell commands (`shell.py`) instead of regular expressions | Quotes, comments, heredocs and `$(...)` cannot be told apart with patterns, which leaves gaps and blocks harmless text. What it cannot read is refused |

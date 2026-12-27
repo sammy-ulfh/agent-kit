@@ -15,7 +15,7 @@ project = {{ linear_project | to_json(ensure_ascii=False) }}     # agents only t
 todo = "Todo"
 in_progress = "In Progress"
 in_review = "In Review"
-done = "Done"            # agents never set it
+done = "Done"            # the integration sets it when the PR is merged, not the agent
 
 [linear.labels]
 ready = "agent-ready"    # the issue may be taken: only a human decides it
