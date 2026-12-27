@@ -24,7 +24,7 @@ NO_SCANNERS = "/nonexistent"  # hide the scanners installed on this machine; tes
 def render_config(**answers: str) -> str:
     """The config a project gets, from the real template (tests/e2e.sh renders it with Copier)."""
     text = (TEMPLATE / ".agent-kit/config.toml.jinja").read_text(encoding="utf-8")
-    text = re.sub(r"(?s)\{%-? macro.*?endmacro %\}", "", text)
+    text = re.sub(r"(?s)\{#.*?#\}|\{%-? macro.*?endmacro %\}", "", text)
     for name, value in {**ANSWERS, **answers}.items():
         text = re.sub(r"\{\{[^{}]*\b" + name + r"\b[^{}]*\}\}", lambda _: value, text)
     return text.replace("protected = []", 'protected = ["db/migrations/**"]')
