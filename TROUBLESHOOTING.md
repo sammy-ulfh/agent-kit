@@ -70,7 +70,8 @@ Ruff: `extend-exclude = [".agent-kit"]`.
 |---|---|---|
 | `/next-issue` without an ID finds nothing | The issue is not in the project, not in `Todo`, has no `agent-ready`, has `needs-human`, belongs to someone else or waits for another issue | Correct it in Linear |
 | `/next-issue` does not exist, or the worktree has no kit | The kit is not in `develop`, or your copy is old | Finish [step 6](SETUP.md#6-merge-the-installation-into-develop), and run `git switch develop && git pull` |
-| `/next-issue` says that the issue is outdated, adds `needs-human` and stops | The code changed after the issue was written | Read its recommendation, correct the issue, remove the label and run `/next-issue <ID>` again |
+| An issue has `needs-human` | The agent has a question, or cannot continue safely | Read its comment and answer there. Remove the label yourself and run the same command again, with the ID |
+| `/next-issue` says that the issue is outdated | The code or the plan changed after the issue was written | Read its recommendation. If you agree, change the text of the issue, remove `needs-human` and run `/next-issue <ID>`. If the work is already done or not needed, close the issue |
 | `[agent-kit] BLOCKED: ...` | The kit refused an action. The message says why | Usually the agent corrects itself. If the action is harmless, run it yourself in your terminal |
 | `Limit reached: stop, comment on the issue` | The checks failed three times on that branch | Read the comment, help the agent or correct the issue |
 

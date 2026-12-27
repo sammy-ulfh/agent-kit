@@ -21,41 +21,43 @@ A *pull request* (PR) is a proposal to change the code, which you can review bef
 
 ```mermaid
 flowchart TD
-  subgraph You1["You"]
-    P["Describe the project, once"] --> A["Approve the issues and say which are ready"]
-  end
-  subgraph Agent["The agent"]
-    B["Takes the issue and makes its own branch"] --> C["Writes the tests and the code"]
-    C --> D["Runs the checks"]
-    D --> E["Asks another agent to review it"]
-    E --> F["Opens the PR to develop"]
-  end
-  subgraph You2["You"]
-    G["Review the PR"] --> H["Merge"]
-  end
-  A --> B
-  F --> G
-  G -.->|"Ask for changes"| C
+  I["Install the kit"] --> S["/start-project: describe the project"]
+  S -->|"Merge the installation, connect Linear and GitHub"| P["/plan-issues: create the issues of this stage"]
+  P --> A["You say which issues are ready"]
+  A --> N["/next-issue: the agent does one issue and opens a PR"]
+  N --> R["You review the PR"]
+  R -->|"It is fine"| M["You merge it"]
+  R -.->|"/address-review: ask for changes"| N
+  M -->|"Next issue"| N
+  M -.->|"Next stage"| P
+  M -.->|"Before a big change"| S
 ```
 
-- **You** explain the project, approve the issues and say which ones are ready, review the PR and merge it.
-- **The agent helps you before the work too**: it interviews you about the project and proposes the issues, but it
-  creates nothing without your approval.
-- **The agent** does the work in between: one issue, one branch, one PR. It works in its own folder, so
-  it does not touch your open files.
-- **If the agent is not sure**, it does not guess. It writes a question in the issue and stops until you
-  answer.
+You write the commands in Claude Code:
+
+| Command | What it is for | When |
+|---|---|---|
+| `/start-project` | It looks at your repo, asks what is missing and writes down what the project is, for the agents | **Once**, and again before a big change |
+| `/setup-check` | It checks that Linear is ready for the agents. It changes nothing | **Once**, after you connect Linear |
+| `/plan-issues` | It turns those documents, your own list or a conversation into small issues, and compares them with your code | **Once per stage** of the project |
+| `/next-issue` | It takes one ready issue, checks that it is still valid, and works on it until there is a PR | **Every day**, once per issue |
+| `/address-review ABC-42` | It corrects or answers each comment of your review. `ABC-42` is the ID of the issue | **When you ask for changes** in a PR |
+
+- **You** decide: you confirm what is written about the project, approve the issues, say which ones are ready (the
+  label `agent-ready`), review the PR and merge it.
+- **The agent** does the work in between: one issue, one branch, one PR. It writes tests and code, runs the checks and
+  asks another agent for a review. It works in its own folder, so it does not touch your open files.
+- **If the agent is not sure**, it does not guess. It writes a question in the issue, adds the
+  label `needs-human` and stops until you answer.
 - **The agent never merges** and never publishes to `main`. It may only propose changes to `develop`,
   the branch where work is collected.
 
+The kit works for a new project, for one that you want to continue, and for a major change or migration. SETUP has
+[an example of each](SETUP.md#5-start-the-project).
+
 ## What you get
 
-- **A guided start**: `/start-project` prepares a new project, an existing one or a big change. It looks at the code,
-  asks only what is missing and writes it down for the agents.
-- **Help to plan**: `/plan-issues` turns those documents, your own list or a conversation into small issues, and
-  checks them against your code.
-- **One command to work**: `/next-issue` takes a task from the beginning to a PR.
-- **One command to answer your review**: `/address-review` corrects each point and replies to it.
+- **A guided way of working**, from the idea to the merge, with the commands above.
 - **Limits for the agent**: a guard checks its actions before they run. It blocks some, and asks you
   about others.
 - **The same checks everywhere**: your tests and the security scanners run with one command, on your
@@ -97,35 +99,26 @@ flowchart LR
 - **Check on GitHub.** All the checks run again on GitHub. You can make them required before a merge.
 - **Your approval.** You read the PR and decide.
 
-## A normal day
+### What really protects you
 
-1. **Create the issues**: run `/plan-issues`, or write them in Linear with what you want and how to know that it
-   is done. Say which ones are ready: that is the label `agent-ready`.
-2. **Run `/next-issue`** in Claude Code. The agent checks that the issue is still valid and works on it, and the issue moves to *In Review* when the PR is
-   ready.
-3. **Review the PR** on GitHub.
-4. **If something must change**, comment on the PR and run `/address-review ABC-42`, with the ID of your
-   issue.
-5. **Merge the PR.** The issue moves to *Done*.
+| Protection | Examples | Its limit |
+|---|---|---|
+| **Blocked on your computer**, by the guard and the Git hooks | The agent cannot push to `main` or `develop`, merge a PR, deliver without passing the checks, read `.env` files or delete in Linear | The guard reads the text of a command, so it cannot see what a script does inside. It also blocks some harmless commands |
+| **Asked first**, by the guard | Changes to the setup files, or deleting folders | You decide: read before you say yes |
+| **Only an instruction** to the agent | Create no issue without your approval, add `agent-ready` only to the issues you name, get the independent review, stop when in doubt | Nothing prevents a mistake: look at the result |
+| **Depends on GitHub** | No merge without a PR and a green check | Only if you [create the rules](SETUP.md#8-protect-main-and-develop-on-github). A private repo with a Free plan cannot have them |
+| **Depends on you** | Your review, and the merge | The agent uses your login, so GitHub does not stop it from merging. For a real barrier, give it an account that cannot merge, or require the approval of another person |
+
+The complete list is in [How we work with agents](template/docs/agent-process.md#what-the-kit-enforces-on-your-machine-agent-guard-and-git-hooks).
 
 ## What it does not do
 
 - **It does not replace your review.** The scanners and the reviewer can miss problems. For example, no
   scanner knows which user owns each record, so none can tell that a user sees the data of another.
 - **It does not make code completely secure.**
-- **Its guard is not a complete barrier.** It reads the text of a command, so it cannot see what a script
-  does inside. Some harmless commands are blocked too.
-- **GitHub does not stop the agent from merging.** The agent uses your login, so for GitHub it is you.
-  Only the kit, on your computer, prevents it. For a real barrier, give the agent an account that
-  cannot merge, or require the approval of another person.
-- **On a private repo with a Free GitHub plan, GitHub does not enforce the rules.** The checks run, but
-  they do not stop a merge.
 - **A PR can change its own checks.** Review changes to the setup files with special care.
 - **Some data leaves your computer.** The dependency scanner sends names and versions to osv.dev.
-- **It does not decide your product.** It recommends, points out contradictions and proposes issues, but you
-  confirm what is written, approve the issues and say which ones are ready.
-- **"Ready" is an instruction, not a lock.** The agent is told to add that label only when you name the issue. Nothing
-  in Linear or in the guard prevents it.
+- **It does not decide your product.** It recommends and points out contradictions, but you decide.
 
 **Not verified yet:**
 - The current version was tested with a real agent in small temporary projects, but with a simulated Linear,
@@ -134,8 +127,7 @@ flowchart LR
 - There are optional files for Codex and Antigravity, two other agents. They were not tested with
   either.
 
-The details are in [MAINTAINING.md](MAINTAINING.md#not-verified) and in
-[How we work with agents](template/docs/agent-process.md).
+The details are in [MAINTAINING.md](MAINTAINING.md#not-verified).
 
 ## Start here
 

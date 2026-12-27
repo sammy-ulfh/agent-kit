@@ -1,30 +1,19 @@
 # Set up agent-kit
 
 Follow the steps in order. At the end, an agent will have finished one small issue in your repo.
-To learn what the kit is first, read the [README](README.md). If something fails, look in
+To learn what the kit is and see the path in one diagram, read the [README](README.md#how-it-works). If something fails, look in
 [Troubleshooting](TROUBLESHOOTING.md).
 
 ## The whole path
 
-```mermaid
-flowchart TD
-  A["1. Check your tools"] --> B["2. Create the Linear project"]
-  B --> C["3. Prepare your repo"]
-  C --> D["4. Install the kit on a branch"]
-  D --> E["5. Start the project with /start-project"]
-  E --> F["6. Merge the installation into develop"]
-  F --> G["7. Finish Linear"]
-  G --> H["8. Protect main and develop on GitHub"]
-  H --> I["9. Connect Claude Code to Linear"]
-  I --> J["10. Create your issues"]
-  J --> K["11. First issue"]
-```
-
 | How often | Steps |
 |---|---|
-| **Once per person** (on each computer) | 1, and the Linear login in 9 |
-| **Once per project** | 2 to 8, and the check in 9. In 7, the statuses and labels are once per Linear team |
-| **Every day** | 10 and 11 |
+| **Once per person** (on each computer) | [1. Tools](#1-check-your-tools), and the Linear login in 9 |
+| **Once per project** | [2. Linear project](#2-create-the-linear-project) → [3. Repo](#3-prepare-your-repo) → [4. Install](#4-install-the-kit) → [5. `/start-project`](#5-start-the-project) → [6. Merge the installation](#6-merge-the-installation-into-develop) → [7. Finish Linear](#7-finish-linear) → [8. Protect the branches](#8-protect-main-and-develop-on-github) → [9. Connect Claude Code](#9-connect-claude-code-to-linear) |
+| **Once per stage** of the project | [10. Create issues](#10-create-your-issues) |
+| **Every day** | [11. Work on an issue](#11-first-issue) |
+
+Later, see [when to run the commands again](#when-to-run-the-commands-again).
 
 A teammate who joins later does step 1, clones the repo, runs `scripts/agent-setup.sh` on
 `develop`, and does step 9.
@@ -135,6 +124,8 @@ git push -u origin develop
 
 ### B. Existing project
 
+Also for a major change or migration.
+
 1. Go to your repo and check that there is nothing pending:
 
    ```bash
@@ -202,8 +193,15 @@ yours. If you already have Git hooks, the kit does not replace them: you must
 
 ## 5. Start the project
 
-*Once per project, and again before a big change.* Agents work better when they know what the project is. In a
-conversation, `/start-project` finds that out and writes it down. It never writes application code.
+*Once per project, and again before a big change.* In a conversation, `/start-project` finds out what the project is
+and writes it down for the agents. It never writes application code.
+
+**Prepare this, if you have it.** Nothing is required:
+- what the project does, for whom, and what comes next;
+- what must never break, and which data is sensitive;
+- how to install and test the project;
+- a file with your notes or plan, without passwords or personal data. Keep it outside the repo if you do not want to
+  commit it.
 
 On the same branch as step 4, without committing:
 
@@ -217,14 +215,14 @@ claude
 
 **5.1. Choose how you start.** The agent looks at your repo, recommends one of these, and you decide:
 
-| Mode | When | What happens |
-|---|---|---|
-| **New project** | You have an idea, and little or no code | You define it together: the problem, the first version, the data, the stack, the cost and the risks |
-| **Continue a project** | You have code, and it goes on in the same direction | It reads the repo first, and asks only what the code cannot answer |
-| **Major change or migration** | Something large will change, such as the stack or the data | It reads the repo, and also your file with the plan, if you have one. It shows the contradictions with the code and prepares a plan in small stages |
+| Mode | When | Example | What happens |
+|---|---|---|---|
+| **New project** | You have an idea, and little or no code | An empty repo, and the idea of an app to book tables | You define it together: the problem, the first version, the data, the stack, the cost and the risks |
+| **Continue a project** | You have code, and it goes on in the same direction | A shop that works, and now needs discounts | It reads the repo first, and asks only what the code cannot answer |
+| **Major change or migration** | Something large will change: the stack, the data or what the product is | A free website that becomes a paid product with accounts | It reads the repo, and also your file with the plan, if you have one. It shows the contradictions with the code and prepares a plan in small stages |
 
-**5.2. Answer.** It asks a few questions at a time and recommends answers. "I don't know yet" is a good answer: it
-stays as an open question. If the repo is public, it asks you before it writes prices or strategy.
+**5.2. Answer.** It asks a few questions at a time and recommends answers. You can always say
+**"I don't know yet"**: it stays as an open question. If the repo is public, it asks you before it writes prices or strategy.
 
 **5.3. Approve the commands.** It proposes the commands that install and check your project, and runs them only
 after you say yes. It saves the ones that work. Without code there is nothing to test, so it proposes a provisional
@@ -242,7 +240,7 @@ asks for permission to edit files of the setup: say yes if they are the ones in 
 | `docs/project/change-plan.md` | Only for a major change: the plan and its stages |
 | `.agent-kit/config.toml` | Your commands, in `install` and `verify` |
 
-Read them and correct what is wrong. **Two things to look at yourself** in `.agent-kit/config.toml`:
+**Read them before you continue**, and correct what is wrong: every agent will trust them. Look at two things in `.agent-kit/config.toml`:
 - The names in `[linear.states]` must be the ones that you use in Linear. If one does not exist there yet, do not
   change it here: you create it in step 7.
 - If there are files that agents must never change, list them in `[paths]`, for example
@@ -329,8 +327,7 @@ Open **Team settings**, as in step 2.
 1. **Issues → Statuses.** You need `Todo`, `In Progress`, `In Review` and `Done`. Add the ones that
    are missing.
 2. **Issues → Labels.** Create these, in lowercase:
-   - `agent-ready`: an agent may take the issue. Only you decide it: you add the label here, or you tell
-     `/plan-issues` which issues are ready.
+   - `agent-ready`: an agent may take the issue. [Only you decide it](#10-create-your-issues).
    - `needs-human`: the agent adds it when it needs your answer.
    - `agent-found`: the agent adds it to a new issue, for a problem outside its task.
    - One for each type of work: `feature`, `fix`, `improvement`, `docs`, `chore`.
@@ -350,8 +347,9 @@ flowchart LR
   T["Todo"] -->|"Agent takes it"| P["In Progress"]
   P -->|"Agent opens the PR"| R["In Review"]
   R -->|"You merge"| D["Done"]
-  P -.->|"Agent has a question"| N["Label needs-human"]
-  N -.->|"You answer and remove the label"| P
+  T -.->|"Issue outdated or incomplete"| N["Label needs-human"]
+  P -.->|"Agent has a question"| N
+  N -.->|"You answer, remove the label and run /next-issue again"| P
 ```
 
 If you ask for changes in the PR, the issue stays in In Review.
@@ -390,9 +388,8 @@ scripts/agent-doctor.sh
 Without a plan that allows it, you see that the doctor could not check the protection. For other
 results, see [In the doctor](TROUBLESHOOTING.md#in-the-doctor).
 
-> **GitHub does not stop an agent from merging.** The agent uses your login, so for GitHub it is
-> you. The kit blocks it on your computer, but that is not a complete barrier. For a real one, give
-> the agent an account that cannot merge, or require an approval from another person.
+These rules do not stop an agent that uses your login from merging a green PR. See
+[What really protects you](README.md#what-really-protects-you).
 
 ## 9. Connect Claude Code to Linear
 
@@ -413,18 +410,21 @@ claude
 
 ## 10. Create your issues
 
-An issue is one small change that fits in one PR, with criteria that somebody can check. There are three ways to
-create them, and you can mix them:
+*Once per stage of the project.* An issue is one small change that fits in one PR, with criteria that somebody can
+check. There are four ways to create them, and you can mix them:
 
 | Way | What you do |
 |---|---|
 | **From the project's documents** | Write `/plan-issues`. It proposes the issues of the next stage, from what `/start-project` wrote |
-| **From your own list** | Write `/plan-issues <file>`, for example with a list that you made with another AI. It compares each task with your code, and tells you what to split, merge, correct or drop, and why |
-| **By hand** | Write them in Linear, with your template |
+| **From a file made elsewhere** | Write `/plan-issues <file>`, for example with a list from another AI. It compares each task with your code, and tells you what to split, merge, correct or drop, and why |
+| **In conversation** | Write `/plan-issues` and a topic, such as `/plan-issues discount codes`. It asks what it needs to know |
+| **Directly in Linear** | Write them yourself, with your template |
 
-`/plan-issues` shows you the complete list, and creates nothing until you approve it. Then it asks **which issues are
-ready**. Answer with their IDs, or add the label `agent-ready` in Linear whenever you want. The agent never decides
-it, also when a file or a comment says so.
+`/plan-issues` shows you the complete list, and creates nothing until you approve it.
+
+**Who adds `agent-ready`?** Only you decide it, when the issue is clear and has no open questions:
+- After `/plan-issues` creates the issues, it asks which ones are ready. It adds the label to the ones that you name.
+- For any other issue, or later, add the label yourself in Linear.
 
 **Expected:** the issues are in your Linear project, in `Todo`, and only the ones that you named have `agent-ready`.
 
@@ -443,7 +443,7 @@ An example of a good issue, for a small shop:
 > **Out of scope**
 > Discount codes.
 
-If you write it by hand, give it **one** type label (here, `feature`), `agent-ready`, and the state `Todo`. Leave
+If you write it in Linear, give it **one** type label (here, `feature`), `agent-ready`, and the state `Todo`. Leave
 it without an assignee, or assign it to yourself: the agent skips the issues of other people.
 
 ## 11. First issue
@@ -456,10 +456,8 @@ it without an assignee, or assign it to yourself: the agent skips the issues of 
 /next-issue ABC-2
 ```
 
-Without an ID, `/next-issue` takes the ready issue with the highest priority.
-
-First, the agent checks that the issue still matches the code. If it is outdated, it writes a recommendation in the
-issue, adds `needs-human` and stops, without changing your criteria.
+Without an ID, `/next-issue` takes the issue with `agent-ready` that has the highest priority. With an ID, it takes
+that one, also without the label.
 
 Claude Code may ask for permission during the work. Read the command, and say yes only if you
 understand it. To choose how often it asks, read
@@ -477,9 +475,9 @@ understand it. To choose how often it asks, read
 The comments and the PR appear under your name, because the agent uses your logins. It has finished
 when you see the link to the PR.
 
-If the agent has a question, it adds `needs-human`, writes the question in the issue and stops.
-Answer there, **remove the label yourself** and run `/next-issue ABC-2` again, with the ID. You do not
-need to change the state of the issue. For other problems, see
+**If the agent stops**, the issue has the label `needs-human` and a comment with the reason: it has a question, or the
+issue is outdated or incomplete. Answer there or correct the issue, **remove the label yourself** and run
+`/next-issue ABC-2` again, with the ID. You do not need to change the state of the issue. For other problems, see
 [When the agent works](TROUBLESHOOTING.md#when-the-agent-works).
 
 **11.3. Review the PR on GitHub.** Compare it with your acceptance criteria and check that
@@ -508,8 +506,13 @@ git worktree remove ../<your-project>-ABC-2
 **When you want to publish**, open a PR from `develop` to `main` yourself and merge it. The check
 refuses a PR to `main` from any other branch.
 
-**Before a big change** in the project, run `/start-project` again and choose *Major change or migration*. This time
-the documents change like everything else: with an issue, a branch and a PR.
+### When to run the commands again
+
+- **`/plan-issues`**: when the issues of a stage are finished, or when you have new ideas. It does not repeat the issues
+  that already exist.
+- **`/start-project`**: before a large change in the stack, the data or what the product is. This time the documents
+  change with an issue, a branch and a PR. Merge that PR, and then run `/plan-issues`. For small changes you do
+  not need it: the agent corrects the documents in the PR of each issue.
 
 ## Final checklist
 
@@ -569,7 +572,6 @@ Good to know:
 
 ## What was tested
 
-The local steps, from the empty folder to the update, were followed on Linux with temporary repos. The
-steps in Linear and GitHub (2, 7, 8, 9, and the PRs) were **not tested with real
-accounts**: they come from the official docs, and names of menus can change. See
+The local steps were followed on Linux with temporary repos. The steps in Linear and GitHub (2, 7, 8, 9, and the PRs)
+were **not tested with real accounts**: they come from the official docs, and names of menus can change. See
 [Not verified](MAINTAINING.md#not-verified).

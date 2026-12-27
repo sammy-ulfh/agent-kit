@@ -23,7 +23,8 @@ _tasks:
 _message_after_copy: |
   agent-kit installed. Next, on this same branch and before you commit:
     1. Open Claude Code here (`claude`) and run /start-project.
-    2. Continue with the step "Merge the installation" of SETUP.md.
+    2. Read the files that it writes, and correct what is wrong.
+    3. Continue with step 6 of SETUP.md, in the agent-kit repo: "Merge the installation".
 
 project_name:
   type: str
