@@ -16,9 +16,12 @@ description: Read-only check that Linear matches .agent-kit/config.toml — team
    - The one of the project is `linear`, and `.mcp.json` must give it the address
      `https://mcp.linear.app/mcp`. Report the server that you use and that address. Say that a server also called
      `linear` in the person's own settings would replace it: `claude mcp get linear` shows the one in use.
-   - Another one, such as `claude_ai_Linear` or a plugin → ⚠: it can use another account or workspace, and
-     its tools are not in the allow list. If there are several, name them all, use only `linear`, and
-     recommend turning off the others for this project in `/mcp`.
+   - Another one → ⚠. If there are several, name them all and use only `linear`. Explain it to the person:
+     - `claude_ai_Linear` is the Linear connector of their own Claude account, not of this project. It can reach more teams
+       than the login of `linear`, or another workspace, and its tools are not in the allow list. A plugin is similar.
+     - Recommend using only `linear` here. To turn off the other one: `/mcp`, choose it and disable it. That is only for
+       this project and this person, and the connector stays in their account
+       ([docs](https://code.claude.com/docs/en/mcp)). You do not do it.
    - `linear` is missing, not connected or not authenticated → ✗, with the step: Claude Code, `/mcp`.
      Do not check the rest through another server.
 4. Through that server, only with tools that read (list or get teams, projects, statuses and labels;

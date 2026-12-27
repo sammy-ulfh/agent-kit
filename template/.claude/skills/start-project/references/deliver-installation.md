@@ -5,7 +5,8 @@ deliver them. Each step stops the next one if it fails.
 
 1. **The issue.** Its ID is in the branch name. Read it in Linear: it must exist, be in the configured project, be
    about installing the kit and not be Done. If not, **stop**: the person creates that issue, never you, and corrects
-   the branch name if necessary (`git branch -m <new name>`).
+   the branch name if necessary (`git branch -m <new name>`). If only the format of the ID is wrong and the meaning is
+   clear, such as `ABC1` for `abc-1`, correct the branch name yourself and say so.
 2. **Check and commit.** Run `scripts/agent-setup.sh` and then `scripts/agent-doctor.sh`, and stop if a `✗` is left. Look at
    `git status`: no secret, and every file is one of the kit or one of the summary. Then commit everything together:
    `chore: install agent-kit (<ID>)`.

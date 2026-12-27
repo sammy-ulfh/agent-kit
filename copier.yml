@@ -25,7 +25,8 @@ _message_after_copy: |
     1. Open Claude Code in this folder: `claude`. Trust the folder, and accept the `linear` server.
     2. In that session, connect it to Linear: write /mcp, choose `linear`, log in, and choose only the
        team of this project.
-    3. In the same session, write /start-project and choose how you start:
+    3. In the same session, write /start-project. It is one command for the three ways to start, and it
+       asks which one is yours:
          - New project: an idea, and little or no code.
          - Continue a project: there is code, and it goes on in the same direction.
          - Major change or migration: the stack, the data or the product will change.
@@ -35,7 +36,7 @@ _message_after_copy: |
 
 project_name:
   type: str
-  help: Name of the project, for people. It appears in the files of the kit
+  help: Name of the project. Any name you like - it only appears in the files of the kit
   validator: "{% if not project_name.strip() %}Required{% endif %}"
 
 linear_team_key:
@@ -45,7 +46,8 @@ linear_team_key:
 
 linear_project:
   type: str
-  help: Name of the Linear project, exactly as in Linear. Agents only take issues from it
+  default: "{{ project_name }}"
+  help: Exact name of the project in Linear, because the agent searches with it. It is the title in the Projects page of your team. It can be the same as the name before
   validator: "{% if not linear_project.strip() %}Required{% endif %}"
 
 codex_antigravity:

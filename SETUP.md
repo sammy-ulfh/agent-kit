@@ -28,7 +28,8 @@ the official docs do not confirm: look for something similar.
 
 ### Words used here
 
-- **Issue**: a task, written in Linear. Its ID looks like `ABC-42`.
+- **Issue**: a task, written in Linear. Its ID looks like `ABC-42`. `ABC` is only an example: it is the key of your
+  Linear **team**, not of the project, and 2.1 says where to find it.
 - **Status**: where an issue is, such as `Todo` or `Done`.
 - **Label**: a small tag on an issue.
 - **PR** (pull request): a proposal to merge a branch, which you can review on GitHub.
@@ -44,9 +45,11 @@ Text between `<` and `>` is for you to replace, including the `<` and `>`.
 |---|---|---|
 | `<your-user>` | Your GitHub user or organization | `ana-dev` |
 | `<your-project>` | The name of your repo and its folder | `my-shop` |
+| `<id-in-lowercase>` | The ID of the issue, in a **branch** name | `abc-1` |
+| `<ID-IN-CAPITALS>` | The same ID, in a **commit** or a **PR** | `ABC-1` |
 
-The examples also use `ABC` as the Linear team key. Write yours in its place: `ABC-1` in capitals,
-and `abc-1` in branch names. The numbers of your issues can also be different.
+The examples use `ABC` as the key of the Linear team. **You do not have to replace it in any document**: you write your key
+once, in a question of the installer (5.2). Only in what you type yourself, use the real ID of your issue.
 
 ## 1. Tools and accounts
 
@@ -144,7 +147,7 @@ settings, see [When you prepare Linear and GitHub](TROUBLESHOOTING.md#when-you-p
    team*), and create it.
 3. Put the mouse over the team name in the sidebar, click `···` and choose **Team settings**. You use this page in many
    of the next steps.
-4. Click **General** and look for the **team identifier**. That is the team key.
+4. Click **General** and look for the **team identifier**. That is the team key. All the projects of the team share it.
 5. Write it down.
 
 **You should see:** a short key with only capitals and digits, such as `ABC`. Its issues are called `ABC-1`, `ABC-2`...
@@ -191,12 +194,21 @@ If your team needs another name, see [If you use other names](#if-you-use-other-
 work.
 
 1. In **Team settings**, open **Issues → Labels**.
-2. Look at the labels that you already have. If one has the same meaning, such as `Bug` or `Feature`, click on its name
-   and change it to the name of the table: `Bug` to `fix`, and `Feature` to `feature`. If a label belongs to the whole
-   workspace, it changes for all the teams.
-3. Create the labels that are missing from the two tables below, **one at a time, in lowercase**: click the button to
-   create a label (**Not verified**: the docs do not give its name), write the name, choose any color and save it. Do not
-   put them in a label group: this was not tested.
+2. Look at the labels that you already have. The page can also say `N labels inherited from workspace`: open them, because
+   your team already has those too.
+3. If a label has the same meaning as one of the tables below, such as `Bug` or `Feature`, click on its name and change
+   it: `Bug` to `fix`, and `Feature` to `feature`. **If it is inherited, it changes for all the teams**: check first which
+   teams use it. If another one does, leave it and create yours.
+4. Create the labels that are missing from the two tables, **one at a time, in lowercase**: click **New label**, write the
+   name, choose any color and save it. If Linear says that the name already exists in the workspace, your team already
+   inherits it: do not create it again.
+5. If you find one of these names in a shared workspace, look at two more things:
+   - **It is inside a label group.** In a group, an issue can normally have only one of its labels. The type labels can
+     share a group, because each issue needs only one. The control labels cannot be in the same group as the type labels,
+     or together in one: move them out if only your team uses the group. If other teams use it, agree with them first.
+     `/setup-check` tells you in step 6 if the agent finds the names.
+   - **Its description talks about another team.** The agent goes by the name, so it works. Correct the description if only
+     your team uses the label. If not, leave it.
 
 **Type labels.** Every issue needs **exactly one**, and it decides the branch name:
 
@@ -240,7 +252,7 @@ The complete name is `feature/abc-42-email-login`. For the same issue, the commi
 | `needs-human` | The agent | When it stops because it needs your answer | **You**, after you answer. The agent never removes it |
 | `agent-found` | The agent | When it finds a problem outside its task and creates a new issue for it | Nobody: it stays, to show where the issue came from. The agent does not work on that issue until you decide it |
 
-**You should see:** eight labels in the list: `feature`, `fix`, `improvement`, `docs`, `chore`, `agent-ready`,
+**You should see:** eight labels, between the ones of the team and the inherited ones: `feature`, `fix`, `improvement`, `docs`, `chore`, `agent-ready`,
 `needs-human` and `agent-found`.
 
 #### If you use other names
@@ -264,7 +276,8 @@ After you change the file, run `scripts/agent-setup.sh`. To see the names that t
 1. In **Team settings**, open **Templates** and create a new template for **issues** (**Not verified**: the docs do not
    give the name of the button). Choose a standard one, not a form.
 2. Name it `Agent issue`.
-3. Paste this in the description:
+3. The page has two descriptions. The upper one describes the template and is optional. Paste this in the **lower box**,
+   `Add description...`, under `Issue title`:
 
    ```markdown
    ## What
@@ -286,12 +299,13 @@ After you change the file, run `scripts/agent-setup.sh`. To see the names that t
    Blocked by: none
    ```
 
-4. In the properties of the template, choose the status `Todo` and the project of 2.2. If the team has more than one
+4. Under **Default properties**, the status starts as `Backlog`: **change it to `Todo`**, or the agent does not see the
+   issues. Choose also the project of 2.2. If the team has more than one
    project, leave the project empty and choose it in each issue. **Do not add `agent-ready`**: you decide it for each issue.
 5. Save it.
 
-Write `Blocked by: none` as it is, without an example ID: an ID that somebody forgets there can be a real issue of your
-team.
+**`Blocked by`** says which other issue must be finished first: the number is the ID of that issue, not of this one. In the
+template, leave `none`. An example ID that somebody forgets there can be a real issue of your team.
 
 **You should see:** `Agent issue` in the list of templates. When you create an issue in this team, you can choose it with
 **Template**, next to the team name.
@@ -315,6 +329,13 @@ team.
 > Discount codes.
 >
 > **Properties:** status `Todo`, project `My Shop`, labels `feature` and `agent-ready`, without an assignee.
+
+**Two related issues.** `ABC-7` cannot start before `ABC-6` is done:
+
+| Issue | Its last line |
+|---|---|
+| `ABC-6`: Add a discount to the total | `Blocked by: none` |
+| `ABC-7`: Show the discount in the cart | `Blocked by: ABC-6` |
 
 ### 2.6. Create the issue for the installation
 
@@ -485,7 +506,11 @@ Step 7 tests the connection with a real PR, and `/start-project` compares the na
 
 1. Go to the folder of your project.
 2. Run `git switch develop`.
-3. Run `git switch -c chore/abc-1-install-agent-kit`, with the ID of your installation issue.
+3. Create the branch, with the ID of your installation issue **in lowercase**, such as `chore/abc-1-install-agent-kit`:
+
+   ```bash
+   git switch -c chore/<id-in-lowercase>-install-agent-kit
+   ```
 
 **You should see:** `Switched to a new branch`. For normal issues the agent creates the branch. You only do it for the
 installation and the updates of the kit.
@@ -507,9 +532,9 @@ installation and the updates of the kit.
 
    | Question | What to answer | Example |
    |---|---|---|
-   | Project name | A name for people. It appears in the kit's files | `My Shop` |
-   | Linear team key | The key of 2.1, in capitals | `ABC` |
-   | Linear project | The name of 2.2, exactly as in Linear | `My Shop` |
+   | Project name | Any name you like. It only appears in the kit's files | `My Shop` |
+   | Linear team key | The key of 2.1, in capitals. This is the only place where you write it | `ABC` |
+   | Linear project | The **exact** name of 2.2, because the agent searches with it: the title in the **Projects** page of your team. The installer proposes your first answer: press Enter if they are the same | `My Shop` |
    | Codex and Antigravity? | Files for two other agents. **Not tested with either** | `No` |
 
 3. If Copier asks to overwrite one of your files, say **no** to keep yours. In files such as `AGENTS.md` or
@@ -520,7 +545,21 @@ installation and the updates of the kit.
    [this table](#if-you-use-other-names) says, and run `scripts/agent-setup.sh`. Step 6 compares them with Linear.
 6. **Do not commit yet.** Step 6 adds more files to the same commit.
 
-**You should see:** a list of created files, and then `agent-kit installed. Next, ...`.
+**You should see:** a list of created files, and then `agent-kit installed. Next, ...`. Then:
+- `git status` shows the new files, such as `.agent-kit/` and `AGENTS.md`. `git diff` does **not** show them, only the
+  changes in files that you already had. In a new project it can be empty.
+- If you run `scripts/agent-doctor.sh` now, it shows no `✗`. Under `Expected at this point of the setup`, these lines are
+  normal:
+
+  | The line says | Solved in |
+  |---|---|
+  | `no [commands].verify configured` | Step 6 |
+  | `the project setup is pending` | Step 6 |
+  | `GitHub shows no ruleset`, for `develop` and for `main` | Step 8 |
+  | `scanner ... is not installed here`, four times | 7.2, optional |
+
+  On a private repo with a Free plan, a `!` can say that it could not check the rules. It also warns with `!` if a folder
+  has several lockfiles: step 6 helps you.
 
 **If it fails:** see [When you install](TROUBLESHOOTING.md#when-you-install).
 
@@ -559,10 +598,12 @@ the kit already added the address of Linear.
 1. In the same session, write `/mcp`.
 2. Choose `linear`, choose the option to authenticate, and log in with your browser.
 3. On the page of Linear, **choose only the team of this project**, not all of them: the agent does not need the others.
-   Do **not** choose read-only access, because the agent must change issues.
+   Do **not** choose read-only access, because the agent must change issues. This limits the agent by **team**, not by
+   project: it can see the other projects of that team. It does not cover the data of the workspace either, such as the
+   shared labels.
 4. Go back to the terminal.
-5. If the list has another server with `linear` in its name, such as a connector of your Claude account, turn it off for
-   this project. It can use another account, and the agent must use only one.
+5. Does the list have another Linear, such as `claude.ai Linear`? That is the connector of your Claude account, and it can
+   reach more teams than you chose here. Choose it in `/mcp` and disable it: this turns it off only in this project.
 
 **You should see:** `/mcp` shows `linear` as connected.
 
@@ -674,12 +715,13 @@ you push.
 
 **Why:** this commit has the kit and the documents of step 6 together, so both reach `develop` in the same PR.
 
-1. Run these commands, with your issue ID at the end of the message. The kit refuses a message in another form:
+1. Run these commands. The ID goes **in capitals in the commit** and **in lowercase in the branch**. The kit refuses a
+   message in another form:
 
    ```bash
    git add -A
-   git commit -m "chore: install agent-kit (ABC-1)"
-   git push -u origin chore/abc-1-install-agent-kit
+   git commit -m "chore: install agent-kit (<ID-IN-CAPITALS>)"
+   git push -u origin chore/<id-in-lowercase>-install-agent-kit
    ```
 
 **You should see:** the commit runs your checks and shows `✓ Verification passed for the project's commands`.
@@ -690,10 +732,10 @@ you push.
 
 **Why:** GitHub runs the checks for the first time, and Linear shows if the connection of step 4 works.
 
-1. Run:
+1. Run this, with the ID **in capitals** in both places:
 
    ```bash
-   gh pr create --base develop --title "chore: install agent-kit (ABC-1)" --body "Closes ABC-1"
+   gh pr create --base develop --title "chore: install agent-kit (<ID-IN-CAPITALS>)" --body "Closes <ID-IN-CAPITALS>"
    gh pr view --web
    ```
 
@@ -869,7 +911,7 @@ complete list that it shows, correct it, and approve it. It must create nothing 
 
 1. If Claude Code is still open, write `/exit`, so that the issue starts in a clean session.
 2. In the folder of your project, on `develop`, run `claude`.
-3. Write `/next-issue ABC-2`.
+3. Write `/next-issue ABC-2`, with the ID in capitals.
 4. If Claude Code asks for permission during the work, read the command, and say yes only if you understand it. To
    choose how often it asks, read "Permission modes" in `docs/agent-process.md`, in your project.
 
@@ -916,7 +958,9 @@ or incomplete.
 
 1. In the PR on GitHub, click **Files changed**, put the mouse over a line, click **+**, write your comment and click
    **Start a review**.
-2. When you have written all your comments, **submit the review**. Until you do, nobody else can see your comments, and neither can the agent.
+2. When you have written all your comments, **submit the review**. Until you do, nobody else can see your comments, and
+   neither can the agent. The PR has your login, and GitHub does not let you use **Approve** or **Request changes** on your
+   own PR: choose **Comment** and submit it. With a comment, nothing starts by itself: point 3 calls the agent.
 3. In the same session, or in a new one opened in your project folder, write `/address-review ABC-2`.
 
 **You should see:** new commits in the same PR, and an answer to each comment. The agent only acts on
@@ -926,7 +970,7 @@ comments from the owner of the repo and people who can write in it.
 
 1. On GitHub, click **Merge pull request** and then **Confirm merge**. The agent must not do it.
 2. Close the Claude Code session of that issue with `/exit`.
-3. In your project folder, update `develop` and delete the worktree:
+3. In your project folder, update `develop` and delete the worktree. Its folder ends with the ID **in capitals**:
 
    ```bash
    git switch develop && git pull
@@ -979,15 +1023,18 @@ comments from the owner of the repo and people who can write in it.
 
 ## Update the kit later
 
-*Whenever you want the improvements of the kit.* Create an issue with the label `chore`, as in 2.6. Its ID is `ABC-9` in
-this example. Start with nothing pending in `git status`:
+*Whenever you want the improvements of the kit.* Create an issue with the label `chore`, as in 2.6. As in step 7, the ID
+goes in lowercase in the branch, and in capitals in the commit and the PR. Start with nothing pending in `git status`:
 
 ```bash
 git fetch
-git switch -c chore/abc-9-update-agent-kit --no-track origin/develop
+git switch -c chore/<id-in-lowercase>-update-agent-kit --no-track origin/develop
 scripts/agent-update.sh
+git status
 git diff
 ```
+
+`git status` also shows the new files, which `git diff` leaves out.
 
 Copier asks the same questions again, with your old answers already filled in. Accept them, also
 if you changed the config after the installation: your changes in the files that you may edit stay.
@@ -998,9 +1045,9 @@ check, commit and open a PR, as in step 7:
 ```bash
 scripts/agent-doctor.sh
 git add -A
-git commit -m "chore: update agent-kit (ABC-9)"
-git push -u origin chore/abc-9-update-agent-kit
-gh pr create --base develop --title "chore: update agent-kit (ABC-9)" --body "Closes ABC-9"
+git commit -m "chore: update agent-kit (<ID-IN-CAPITALS>)"
+git push -u origin chore/<id-in-lowercase>-update-agent-kit
+gh pr create --base develop --title "chore: update agent-kit (<ID-IN-CAPITALS>)" --body "Closes <ID-IN-CAPITALS>"
 ```
 
 Good to know:
@@ -1025,5 +1072,6 @@ Good to know:
 ## What was tested
 
 The local steps were followed on Linux with temporary repos. The steps in Linear and GitHub (2, 4, 6.2, 8, and the PRs)
-were **not tested with real accounts**: the menus come from the official docs, read on 2026-12-27, and can change. See
+were **not tested with real accounts** by the tests of the kit: the menus come from the official docs, read on 2026-12-27, and
+from what a person saw in a first real installation (labels, template, reviews). They can change. See
 [Not verified](MAINTAINING.md#not-verified).

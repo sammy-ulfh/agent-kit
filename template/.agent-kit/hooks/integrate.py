@@ -244,7 +244,7 @@ def main() -> int:
     for note in s.notes:
         print(f"  {note}")
     if not check and s.changed:
-        print("Before you commit, review the changes with `git diff` and run scripts/agent-doctor.sh.")
+        print("Before you commit, review the changes with `git status` (`git diff` does not show new files) and run scripts/agent-doctor.sh.")
     failed = any(n.startswith("✗") for n in s.notes)
     return 1 if failed or (check and s.changed) else 0
 

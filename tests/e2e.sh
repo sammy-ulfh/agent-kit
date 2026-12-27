@@ -71,12 +71,15 @@ scenario_install() {
 P="$WORK/empty"; git init -q -b main "$P"
 install_kit "$P" Empty ABC >"$WORK/copy-empty.log" 2>&1
 expect "copier copy succeeds" grep -q "agent-kit installed" "$WORK/copy-empty.log"
+git init -q -b main "$WORK/same-name"
+( cd "$WORK/same-name" && $COPIER copy --trust --defaults --vcs-ref main -d "project_name=My Shop" -d linear_team_key=ABC "$WORK/kit" . ) >"$WORK/copy-same-name.log" 2>&1
+expect "the name of the project is the default of the Linear project" grep -qx 'project = "My Shop".*' "$WORK/same-name/.agent-kit/config.toml"
 for f in AGENTS.md AGENTS.project.md CLAUDE.md .claude/settings.json .mcp.json .gitignore \
          .agent-kit/config.toml .claude/skills/linear-issue-workflow/SKILL.md \
          .claude/skills/address-review/SKILL.md .claude/skills/setup-check/SKILL.md \
          .claude/skills/start-project/SKILL.md .claude/skills/plan-issues/SKILL.md \
          .claude/skills/secure-change/SKILL.md .claude/skills/secure-change/references/risks.md \
-         .claude/skills/secure-change/references/dependencies.md .claude/skills/start-project/references/existing-code.md \
+         .claude/skills/secure-change/references/dependencies.md .claude/skills/start-project/references/existing-code.md .claude/skills/start-project/references/javascript.md \
          .claude/skills/start-project/references/deliver-installation.md \
          .claude/agents/change-reviewer.md .agent-kit/readable-code.md .agent-kit/semgrep-requirements.txt \
          .claude/commands/next-issue.md scripts/agent-verify.sh scripts/agent-worktree.sh \

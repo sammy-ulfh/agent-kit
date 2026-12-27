@@ -8,15 +8,15 @@ Find the message that you see. The steps are in [SETUP.md](SETUP.md), and the li
 | What you see | Why | What to do |
 |---|---|---|
 | You cannot see a setting of the team, or change it | Your role in Linear does not allow it | Ask an administrator of the workspace. To see who they are, press `Ctrl K` (`Cmd K` on a Mac) and choose **View workspace admins** |
-| Linear does not let you create a label | It exists with other capitals, or in the whole workspace | Look for it in the list, and change its name |
+| Linear says that a label already exists | It is in the whole workspace, and your team inherits it, or it has other capitals | If the name is exactly the same, do not create it again: you already have it. If the capitals are different, correct its name, but check first which teams use it ([2.4](SETUP.md#24-create-the-labels)) |
 | You cannot install Linear in a GitHub organization | Only an owner of the organization can do it for all its repos | Ask an owner, or ask an administrator of the repo to install it only there |
 | The GitHub integration gives an error | It is out of date, or that GitHub organization is already connected to another Linear workspace | Disconnect it on GitHub, open <https://linear.app/reset> and connect it again. An organization can only be connected to one workspace |
 | The PR is open or merged, but the issue did not move | Linear cannot see the repo, or the automations are different | In the installation PR, stop there: do not merge until it works. Check [4.1](SETUP.md#41-give-linear-access-to-your-repo) and [4.3](SETUP.md#43-set-the-automations). The PR must have the issue ID in its title. Then close the PR and open it again. If the PR is already merged, move the issue by hand, or ask the agent: it checks first that the PR is merged |
 | The check `agent-verify` never starts | GitHub Actions is off in that repo | In the repo, open **Settings → Actions → General** and allow the actions |
 | `agent-verify` is not in the list of status checks | It did not pass in this repo in the last seven days | Finish [step 7](SETUP.md#7-merge-the-installation-into-develop), and come back |
 | `/mcp` does not show `linear` | Claude Code is open in another folder, you did not accept the server, or the kit is not in this branch | Run `git switch develop && git pull`, open `claude` in the project folder and accept the server |
-| `/setup-check` shows several Linear servers, or not the one of the project | Your Claude account or a plugin also has a connection to Linear, maybe with another account | In `/mcp`, turn off the others for this project and keep `linear` |
-| `/start-project` or the agent says that the installation issue does not exist | It was not created, or the ID in the branch name is another one | Create it yourself ([2.6](SETUP.md#26-create-the-issue-for-the-installation)) and correct the branch: `git branch -m chore/<id>-install-agent-kit` |
+| `/setup-check` shows several Linear servers, or not the one of the project | Your Claude account (`claude.ai Linear`) or a plugin also has a connection to Linear, maybe with more teams or another account | In `/mcp`, choose each of the others and disable it: this is only for this project. Keep `linear` |
+| `/start-project` or the agent says that the installation issue does not exist | It was not created, or the ID in the branch name is another one | Create it yourself ([2.6](SETUP.md#26-create-the-issue-for-the-installation)) and correct the branch, with the ID in lowercase: `git branch -m chore/<id-in-lowercase>-install-agent-kit` |
 | Creating the ruleset with the command gives an error 403 | Your plan does not include rulesets for this repo, or you are not an administrator | See [step 8](SETUP.md#8-protect-main-and-develop-on-github) |
 | The agent can read the issues but not change them | You chose read-only access, or did not include the team | In `/mcp`, choose `linear`, clear the authentication and log in again |
 
@@ -24,6 +24,7 @@ Find the message that you see. The steps are in [SETUP.md](SETUP.md), and the li
 
 | What you see | Why | What to do |
 |---|---|---|
+| `git diff` is empty after the installation | It does not show new files | Look at `git status` |
 | `Interactive session required` | Copier found a file with the same name and cannot ask you | Run it in a normal terminal, or keep your file with `--skip <path>`. If it stopped half-way, delete the new files that `git status` shows, and start again |
 | `The project already has git hooks` or `core.hooksPath is ...` | You use your own Git hooks (Husky, for example), and the kit does not replace them | Call `.agent-kit/githooks/pre-commit` from your `pre-commit` hook, and `.agent-kit/githooks/commit-msg "$1"` from your `commit-msg` hook |
 | The setup ends with `UnicodeDecodeError` | `.gitignore`, `AGENTS.md` or `CLAUDE.md` is not saved as UTF-8 | Convert it to UTF-8 and run `scripts/agent-setup.sh` again |
@@ -93,6 +94,8 @@ Ruff: `extend-exclude = [".agent-kit"]`.
 | `... is a lockfile. Only a person deletes, moves or replaces it` | Without the lockfile, every dependency can change version at once | Read why the agent wants it. If you agree, run the command of the message yourself |
 | `Verification passed ... but these scanners were NOT RUN` | They are not installed on this computer | It is enough to push: GitHub runs them. To see their findings before, do [7.2](SETUP.md#72-optional-install-the-security-scanners) |
 | `Limit reached: stop, comment on the issue` | The checks failed three times on that branch | Read the comment, help the agent or correct the issue |
+| GitHub does not let you choose **Approve** or **Request changes** | The PR has your own login | Choose **Comment**, submit the review, and write `/address-review <ID>` |
+| `/address-review` finds no comments | You wrote them but did not submit the review | On the PR, submit the review with **Comment** |
 
 ## In the doctor
 

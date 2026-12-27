@@ -204,6 +204,7 @@ Ideas from the first real installation that were not done, with the reason:
 | Scheduled scans | They need a workflow that runs without a PR, and somebody who reads the result. Until then, a new advisory shows up in the next PR |
 | Reuse the result of a verification | The stamp already avoids running it again for the same commit. More than that can deliver code that nobody checked |
 | Change how the scanners are downloaded | The pinned versions and checksums work. It needs its own review |
+| `/plan-issues` proposes `needs-human` for issues that change the guard, the CI or security settings, and waits for the answer | `agent-ready` is already a decision of the person for each issue, and the guard asks before it changes those files |
 
 ## Technical decisions
 

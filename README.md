@@ -44,6 +44,10 @@ You write the commands in Claude Code:
 | `/next-issue` | It takes the next ready issue, or the one that you name, checks that it is still valid, and works on it until there is a PR | **Every day**, once per issue |
 | `/address-review ABC-42` | It corrects or answers each comment of your review. `ABC-42` is the ID of the issue | **When you ask for changes** in a PR |
 
+**Not everything is a skill.** These commands are *skills*: texts that tell the agent how to work. An agent can misread a
+text, so other parts enforce the rules: the guard, the Git hooks and the check on GitHub. See
+[What really protects you](#what-really-protects-you).
+
 - **The type label of the issue** decides the name of the branch: see [the table of labels](SETUP.md#24-create-the-labels).
 - **You** decide: you confirm what is written about the project, approve the issues, say which ones are ready (the
   label `agent-ready`), review the PR and merge it.
@@ -113,6 +117,18 @@ flowchart LR
 
 The complete list is in [How we work with agents](template/docs/agent-process.md.jinja), in "What the kit enforces on your machine".
 
+## Which agents it supports
+
+**Only Claude Code is tested.** Your tests, the scanners, the Git hooks and the check on GitHub do not depend on the agent:
+they work the same with any of them, and also when you write the code.
+
+| Agent | What it can use | What it loses |
+|---|---|---|
+| **Claude Code** | Everything | — |
+| **Codex** (optional files, not tested) | `AGENTS.md`, the skills, the Linear connection and the guard | The independent reviewer and the list of allowed commands. The guard cannot ask you: what it would ask, it blocks |
+| **Antigravity** (optional files, not tested) | `AGENTS.md`, the skills, the Linear connection, and the guard for commands and files | The same reviewer and list. The guard does not check what it does in Linear |
+| **Another agent** | `AGENTS.md`, if it reads that file. It can also read the skills as normal text | The guard, the reviewer, the commands and the Linear connection: nothing stops an action before it runs |
+
 ## What it does not do
 
 - **It does not replace your review.** The scanners and the reviewer can miss problems. For example, no
@@ -126,8 +142,7 @@ The complete list is in [How we work with agents](template/docs/agent-process.md
 - The current version was tested with a real agent in small temporary projects, but with a simulated Linear,
   GitHub and user. It has not run with the real services from start to finish.
 - It was only run on Linux. macOS is prepared but not tested.
-- There are optional files for Codex and Antigravity, two other agents. They were not tested with
-  either.
+- The optional files for Codex and Antigravity were not tested with either.
 
 The details are in [MAINTAINING.md](MAINTAINING.md#not-verified).
 

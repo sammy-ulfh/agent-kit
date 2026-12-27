@@ -51,8 +51,9 @@ Each issue follows `.agent-kit/templates/linear-issue.md`:
 - **Abuse case**: required if it touches permissions, personal data, external input, files or money.
 - **Out of scope**: what a reader could expect and is not included.
 - **Notes**: `Planned from: <file and section, or conversation>`, and useful paths.
-- **Blocked by**: the issues that must be finished first, or `none`. An ID that comes from an example in the source is
-  not a dependency: check that the issue exists and that this work really needs it. In doubt, ask.
+- **Blocked by**: the issues that must be finished first, or `none`. A forgotten example, such as the
+  untouched `Blocked by: ABC-12` of a template, never becomes a dependency: write `none` and say so. For any other ID,
+  check that the issue exists and that this work really needs it. In doubt, ask.
 - Exactly one type from the configured types.
 
 **When the source is a list of tasks made elsewhere**, for example with another AI, review every task, one

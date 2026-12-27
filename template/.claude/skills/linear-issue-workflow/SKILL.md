@@ -30,10 +30,13 @@ submits or changes a pull request or its review: the hook blocks the first ones 
 - Otherwise list issues in the configured **project** (always filter by it, even if the team
   has other projects), state = the `todo` state, label = the `ready` label, assignee empty or
   me. Drop issues with open blockers: a "blocked by" relation to an issue that is not Done,
-  or a `Blocked by: ID-n` line in the description naming an issue that is not Done. An ID from an example is not a
-  blocker: one with another team key, that does not exist, or in a text that nobody filled in. If it exists but has
-  nothing to do with this issue, ask the human. Never turn an ID of a text into a Linear relation here. Skip issues
+  or a `Blocked by: ID-n` line in the description naming an issue that is not Done. Never turn an ID of a text into a Linear relation here. Skip issues
   with the `needs_human` label: they wait for an answer, and only the human removes the label.
+- **A forgotten example is not a blocker.** The untouched line of a template, such as `Blocked by: ABC-12` or
+  `Blocked by: <!-- optional, e.g. ABC-12 -->`, counts as `none`: say so in the claim comment. In doubt, for example an ID that
+  does not exist or has nothing to do with this issue, do not guess: ask the human, and do not take the issue meanwhile.
+- **The issue's own ID in a wrong format**, such as `abc 42` or `ABC42` for `ABC-42`: if the meaning is clear, correct it
+  and say so.
 - Order by priority (Urgent, High, Medium, Low, then No priority), then oldest first. Take one.
 
 ## 2. Validate

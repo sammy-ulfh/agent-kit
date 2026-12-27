@@ -46,7 +46,7 @@ that afterwards. Talk in the user's language; everything you write in files is i
 5. **What is not ready?** Change nothing. Use the `setup-check` skill (doctor, Linear connection, team and project).
    In an installation, also read the issue whose ID is in the branch name: the person creates it, never you.
 6. If there is code, follow [references/existing-code.md](references/existing-code.md): old rules, templates, lockfiles and
-   known vulnerabilities.
+   known vulnerabilities. If it uses JavaScript, also [references/javascript.md](references/javascript.md).
 
 **Show the problems first**, before the interview: what it is, and who solves it and how. What the doctor lists as
 expected at this point is not a problem. The interview can go on without Linear; the delivery cannot.
@@ -65,7 +65,8 @@ Skip the question only if the user already named the mode.
 **New project.** Define the idea in this order, in groups of related questions: the problem and who
 has it · the first version and what is out of it · the main flows · the data, and how sensitive it is ·
 stack, hosting and their cost · how the project sustains itself · constraints and risks. For stack and
-hosting, give 2 or 3 options with their trade-offs, and prefer the simplest one that is enough.
+hosting, give 2 or 3 options with their trade-offs, and prefer the simplest one that is enough. If the stack has
+JavaScript, `references/javascript.md` says which package manager to recommend.
 
 **Continue a project.** Scan first: code, configuration, docs, tests, commands and recent history. Then
 tell the user in a few lines what you understood, and ask only what the repository cannot answer:
