@@ -21,7 +21,8 @@ update it in [SETUP.md](SETUP.md).
 | Independent review | `.claude/agents/change-reviewer.md` | Read, Grep and Glob only. At most 3 correction rounds, by instruction |
 
 All these paths are inside `template/`, except `copier.yml`. Only `template/` is installed in projects:
-the tests and the documents in the root are not.
+the tests and the documents in the root are not. The text of the root `LICENSE` is the only exception:
+`template/.agent-kit/LICENSE.jinja` includes it, so the names are written once. It never touches the `LICENSE` of a project.
 
 ## Change it and test it
 
@@ -117,7 +118,7 @@ The last review was on **2026-12-26**. Repeat it about every three months, or wh
    real services. `/setup-check` was not run. The steps of SETUP.md for them come from the official docs of
    [Linear](https://linear.app/docs/github),
    [GitHub](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/creating-rulesets-for-a-repository)
-   and [Claude Code](https://code.claude.com/docs/en/mcp), read on 2026-12-26.
+   and [Claude Code](https://code.claude.com/docs/en/mcp), read on 2026-12-27. What they do not confirm is marked "Not verified" there.
 5. **Doctor against protected branches of your own.** The logic has tests with fake GitHub answers, including the
    bypass cases.
 6. **The limit of 3 correction rounds.** It is an instruction; no hook enforces it.

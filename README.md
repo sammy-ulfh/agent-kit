@@ -44,6 +44,7 @@ You write the commands in Claude Code:
 | `/next-issue` | It takes the next ready issue, or the one that you name, checks that it is still valid, and works on it until there is a PR | **Every day**, once per issue |
 | `/address-review ABC-42` | It corrects or answers each comment of your review. `ABC-42` is the ID of the issue | **When you ask for changes** in a PR |
 
+- **The type label of the issue** decides the name of the branch: see [the table of labels](SETUP.md#24-create-the-labels).
 - **You** decide: you confirm what is written about the project, approve the issues, say which ones are ready (the
   label `agent-ready`), review the PR and merge it.
 - **The agent** does the work in between: one issue, one branch, one PR. It writes tests and code, runs the checks and
@@ -54,7 +55,7 @@ You write the commands in Claude Code:
   the branch where work is collected.
 
 The kit works for a new project, for one that you want to continue, and for a major change or migration. SETUP has
-[an example of each](SETUP.md#5-start-the-project).
+[an example of each](SETUP.md#62-choose-how-you-start).
 
 ## What you get
 
@@ -142,7 +143,25 @@ The details are in [MAINTAINING.md](MAINTAINING.md#not-verified).
 | [copier.yml](copier.yml) | The questions that the installer asks |
 | [tests/](tests/) | The tests of the kit. They are not copied to your project |
 | [MAINTAINING.md](MAINTAINING.md) | For people who change the kit: how it is built, how to test it and its known limits |
+| [LICENSE](LICENSE) | The license of the kit |
 | [AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md) | Rules for agents that change the kit. They are not copied to your project |
+
+## License
+
+agent-kit has the [MIT license](LICENSE). You are free to use it, change it and share it, also commercially, as long as
+the copyright and license notice stays in the copies of the kit. When you install the kit, the notice goes with it, in
+`.agent-kit/LICENSE`.
+
+The license covers the files of the kit, not your own code. The installer never creates or changes the `LICENSE` of your
+project.
+
+**If agent-kit helps you, please give it a visible credit**, for example in your README. You can copy this line:
+
+```markdown
+Built with the help of [agent-kit](https://github.com/sammy-ulfh/agent-kit).
+```
+
+This is a kind request, not a condition of the license.
 
 ## Acknowledgements
 

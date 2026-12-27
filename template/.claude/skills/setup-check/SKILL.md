@@ -22,5 +22,5 @@ description: Read-only check that Linear matches .agent-kit/config.toml — team
      **issue type** exist (team or workspace labels).
    - If the MCP server is not connected or not authenticated, say so (Claude Code: `/mcp`).
 4. Report a table: check · expected · found · ✓/✗, then the exact manual steps to fix
-   each ✗ (Linear Settings → Teams → <team> → Workflow / Labels; GitHub integration:
+   each ✗ (Linear Settings → Teams → <team> → Statuses / Labels; GitHub integration:
    "PR opened → In Review"). Do not fix anything yourself.

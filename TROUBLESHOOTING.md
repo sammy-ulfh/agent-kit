@@ -3,6 +3,20 @@
 Find the message that you see. The steps are in [SETUP.md](SETUP.md), and the limits of the kit in
 [MAINTAINING.md](MAINTAINING.md#known-limits).
 
+## When you prepare Linear and GitHub
+
+| What you see | Why | What to do |
+|---|---|---|
+| You cannot see a setting of the team, or change it | Your role in Linear does not allow it | Ask an administrator of the workspace. To see who they are, press `Ctrl K` (`Cmd K` on a Mac) and choose **View workspace admins** |
+| Linear does not let you create a label | It exists with other capitals, or in the whole workspace | Look for it in the list, and change its name |
+| You cannot install Linear in a GitHub organization | Only an owner of the organization can do it for all its repos | Ask an owner, or ask an administrator of the repo to install it only there |
+| The GitHub integration gives an error | It is out of date, or that GitHub organization is already connected to another Linear workspace | Disconnect it on GitHub, open <https://linear.app/reset> and connect it again. An organization can only be connected to one workspace |
+| The PR is open or merged, but the issue did not move | Linear cannot see the repo, or the automations are different | Check [4.1](SETUP.md#41-give-linear-access-to-your-repo) and [4.3](SETUP.md#43-set-the-automations). The PR must have the issue ID in its title |
+| The check `agent-verify` never starts | GitHub Actions is off in that repo | In the repo, open **Settings → Actions → General** and allow the actions |
+| `agent-verify` is not in the list of status checks | It did not pass in this repo in the last seven days | Finish [step 7](SETUP.md#7-merge-the-installation-into-develop), and come back |
+| `/mcp` does not show `linear` | Claude Code is open in another folder, you did not accept the server, or the kit is not in this branch | Run `git switch develop && git pull`, open `claude` in the project folder and accept the server |
+| The agent can read the issues but not change them | You chose read-only access, or did not include the team | In `/mcp`, choose `linear`, clear the authentication and log in again |
+
 ## When you install
 
 | What you see | Why | What to do |
@@ -69,7 +83,7 @@ Ruff: `extend-exclude = [".agent-kit"]`.
 | What you see | Why | What to do |
 |---|---|---|
 | `/next-issue` without an ID finds nothing | The issue is not in the project, not in `Todo`, has no `agent-ready`, has `needs-human`, belongs to someone else or waits for another issue | Correct it in Linear |
-| `/next-issue` does not exist, or the worktree has no kit | The kit is not in `develop`, or your copy is old | Finish [step 6](SETUP.md#6-merge-the-installation-into-develop), and run `git switch develop && git pull` |
+| `/next-issue` does not exist, or the worktree has no kit | The kit is not in `develop`, or your copy is old | Finish [step 7](SETUP.md#7-merge-the-installation-into-develop), and run `git switch develop && git pull` |
 | An issue has `needs-human` | The agent has a question, or cannot continue safely | Read its comment and answer there. Remove the label yourself and run the same command again, with the ID |
 | `/next-issue` says that the issue is outdated | The code or the plan changed after the issue was written | Read its recommendation. If you agree, change the text of the issue, remove `needs-human` and run `/next-issue <ID>`. If the work is already done or not needed, close the issue |
 | `[agent-kit] BLOCKED: ...` | The kit refused an action. The message says why | Usually the agent corrects itself. If the action is harmless, run it yourself in your terminal |

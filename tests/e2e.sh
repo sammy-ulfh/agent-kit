@@ -103,6 +103,9 @@ lines=$(cat "$P/CLAUDE.md" "$P/AGENTS.md" "$P/AGENTS.project.md" | wc -l)
 expect "CLAUDE.md with its imports stays under 200 lines ($lines)" test "$lines" -lt 200
 expect "only template/ is installed, not the files of the kit's own repo" \
   bash -c "cd '$P' && ! ls -d tests README.md SETUP.md TROUBLESHOOTING.md MAINTAINING.md copier.yml && ! grep -q 'MAINTAINING.md' AGENTS.md CLAUDE.md"
+expect "the license of the kit is installed" cmp "$P/.agent-kit/LICENSE" "$WORK/kit/LICENSE"
+expect "and it is the MIT license" grep -q "^MIT License" "$P/.agent-kit/LICENSE"
+expect "the project does not get a LICENSE of its own" test ! -e "$P/LICENSE"
 expect "nothing for Codex or Antigravity by default" test ! -e "$P/.codex" -a ! -e "$P/.agents"
 expect "no language setting in the answers or the config" bash -c "! grep -niE 'language' '$P/.copier-answers.yml' '$P/.agent-kit/config.toml'"
 }
@@ -130,6 +133,7 @@ printf '{"model":"opus","permissions":{"allow":["Bash(make:*)"],"deny":["Read(./
 printf 'node_modules/\n' >"$P/.gitignore"
 printf '{"mcpServers":{"github":{"type":"http","url":"https://example.invalid/mcp"}}}\n' >"$P/.mcp.json"
 printf 'Our PR template\n' >"$P/.github/pull_request_template.md"
+echo "Our own license." >"$P/LICENSE"
 printf 'model = "x"\n' >"$P/.codex/config.toml"
 printf '#!/bin/sh\necho own-hook\n' >"$P/.git/hooks/pre-commit"; chmod +x "$P/.git/hooks/pre-commit"
 mkdir -p "$P/docs/project"; echo "Our own overview." >"$P/docs/project/overview.md"
@@ -152,6 +156,8 @@ expect "AGENTS.md got the kit block" grep -q "agent-kit:begin" "$P/AGENTS.md"
 expect "settings.json got the kit guard" grep -q ".agent-kit/hooks/pre_tool_guard.py" "$P/.claude/settings.json"
 expect ".mcp.json got linear" grep -q '"linear"' "$P/.mcp.json"
 expect "PR template untouched" test "$(cat "$P/.github/pull_request_template.md")" = "Our PR template"
+expect "your LICENSE is untouched" test "$(cat "$P/LICENSE")" = "Our own license."
+expect "and the kit has its own" cmp "$P/.agent-kit/LICENSE" "$WORK/kit/LICENSE"
 expect "codex config untouched" test "$(cat "$P/.codex/config.toml")" = 'model = "x"'
 expect "own git hook untouched" grep -q own-hook "$P/.git/hooks/pre-commit"
 expect "core.hooksPath not forced over own hooks" test -z "$(git -C "$P" config --get core.hooksPath)"
@@ -159,13 +165,16 @@ expect "setup told the human about the existing hooks" grep -q "already has git 
 }
 
 scenario_update() {
-# A kit from before /start-project, whose installer asked for the commands.
+# A kit from before /start-project, whose installer asked for the commands. It had no license either.
 cp "$WORK/kit/copier.yml" "$WORK/copier.yml"
 printf '\n%s_commands:\n  type: yaml\n  default: "[]"\n' install verify >>"$WORK/kit/copier.yml"
+git -C "$WORK/kit" rm -q template/.agent-kit/LICENSE.jinja
 git -C "$WORK/kit" commit -qam "kit that asks for the commands"
 make_existing_project -d codex_antigravity=true --skip .codex/config.toml \
   -d 'install_commands=["true"]' -d 'verify_commands=["test 1 = 1", {name: tests, run: "true"}]'
 cp "$WORK/copier.yml" "$WORK/kit/copier.yml"
+git -C "$WORK/kit" checkout -q HEAD~1 -- template/.agent-kit/LICENSE.jinja
+expect_not "the old kit had no license" test -e "$P/.agent-kit/LICENSE"
 expect "an old answer is written as a person would" grep -qF 'verify = ["test 1 = 1", { name = "tests", run = "true" }]' "$P/.agent-kit/config.toml"
 expect "the setup starts as pending" grep -q "Project setup: pending" "$P/AGENTS.project.md"
 sed -i 's/^> \*\*Project setup: pending.*/> **Project setup: done** — continue, 2026-01-31./' "$P/AGENTS.project.md"
@@ -209,6 +218,8 @@ for pair in "AGENTS.project.md:LOCAL-PROJECT-RULE" "AGENTS.project.md:Project se
             ".claude/settings.json:make fmt"; do
   expect "after update ${pair%%:*} has ${pair#*:}" grep -qF -- "${pair#*:}" "$P/${pair%%:*}"
 done
+expect "after update the license of the kit is there" cmp "$P/.agent-kit/LICENSE" "$WORK/kit/LICENSE"
+expect "and your LICENSE is untouched" test "$(cat "$P/LICENSE")" = "Our own license."
 expect "files you deleted stay deleted" test ! -e "$P/.agents" -a ! -e "$P/.codex/hooks.json"
 expect "and your own Codex config is untouched" test "$(cat "$P/.codex/config.toml")" = 'model = "x"'
 expect "no conflict markers" bash -c "! grep -rlE '^(<<<<<<<|>>>>>>>)' --exclude-dir=.git '$P'"

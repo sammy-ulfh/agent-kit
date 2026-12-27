@@ -16,7 +16,7 @@ states, labels, branches, commands) are in `.agent-kit/config.toml`;
 | Linear state | What happens | Who moves it on |
 |---|---|---|
 | Todo | The issue has the template, one type label and `agent-ready`. The agent first checks that it is still valid: if it is outdated, it recommends a correction, adds `needs-human` and stops. Agents skip an issue with that label until you answer and remove it | Agent (`/next-issue`) |
-| In Progress | Worktree and branch `<type>/<id>-<words>` from the base, a short plan as a comment if the issue is not small, tests, code, verification, independent review | Agent, by opening the PR |
+| In Progress | Worktree and branch `<type>/<id>-<words>` from the base, such as `feature/abc-42-email-login`, a short plan as a comment if the issue is not small, tests, code, verification, independent review | Agent, by opening the PR |
 | In Review | You comment on the PR or the issue; `/address-review` makes the agent answer each point. It only acts on comments from the repository owner or collaborators | You, by merging |
 | Done | Set by the integration, never by an agent | — |
 
