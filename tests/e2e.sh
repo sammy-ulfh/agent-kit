@@ -332,6 +332,7 @@ for file in docs/project/overview.md:allow docs/project/change-plan.md:allow AGE
 done
 # /next-issue: is the issue still valid in the base branch?
 step "$P" "git fetch origin"
+step "$P" "git show origin/develop:AGENTS.project.md"
 step "$P" "git grep -n limit origin/develop -- login.py"
 step "$P" "git show origin/develop:login.py"
 step "$P" "git log --oneline --since=2020-01-01 origin/develop"

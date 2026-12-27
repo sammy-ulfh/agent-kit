@@ -1,7 +1,8 @@
 <!-- Paste into Linear: Settings → Teams → <team> → Templates (issue template).
      An agent takes the issue only with: what, verifiable acceptance criteria, one type
-     label, the agent-ready label, state Todo, and no open blockers. `/plan-issues` can write
-     issues like this one for you; only a person decides which ones are ready. -->
+     label, the agent-ready label (unless you name it in `/next-issue`), state Todo, and no open
+     blockers. `/plan-issues` can write issues like this one for you; only a person decides which
+     ones are ready. -->
 
 ## What
 <!-- The problem or feature, user-visible first. One short paragraph. -->

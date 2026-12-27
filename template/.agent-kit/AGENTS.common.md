@@ -10,7 +10,7 @@ paths, scanners) live in `.agent-kit/config.toml`. Print them with
 
 ## Work model
 - If `AGENTS.project.md` says `Project setup: pending`, propose `/start-project` before any other work.
-  If the human prefers to go on, do so and do not insist; only `/next-issue` always stops.
+  If the human prefers to go on, do so and do not insist; only working a Linear issue (`/next-issue`) always stops.
 - One Linear issue = one branch = one pull request to the base branch.
 - A human approves every issue, reviews PRs and merges them. You never merge, and you never set an
   issue to Done.

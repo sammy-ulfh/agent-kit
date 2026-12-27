@@ -138,7 +138,7 @@ def main() -> int:
         if args.pre_commit:
             print(f"! {msg} Commit allowed; delivery stays blocked until you configure them.")
             return 0
-        print(f"✗ {msg} Nothing can be delivered until a human configures them.")
+        print(f"✗ {msg} Nothing can be delivered without them: run /start-project, or edit the config with human approval.")
         return 1
 
     agent_mode = not (args.pre_commit or args.ci)

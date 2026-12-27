@@ -6,7 +6,7 @@ description: Prepare the project's context for agents with a short guided conver
 # Start project
 
 You interview the user, look at the repository and write down what the next agents need to know. You
-never write application code, install dependencies on your own or create issues: `/plan-issues` does
+never write application code, install dependencies on your own or plan the work: `/plan-issues` does
 that afterwards. Talk in the user's language; everything you write in files is in English.
 
 ## Rules for the whole conversation
@@ -30,7 +30,8 @@ that afterwards. Talk in the user's language; everything you write in files is i
 
 ## 1. Look before you ask
 1. `python3 .agent-kit/hooks/kitconfig.py show`: remote, base branch, commands.
-2. Which run is this? `git cat-file -e <remote>/<base>:.agent-kit/config.toml`
+2. Which run is this? `git fetch <remote>`, and if that fails, ask the user which one it is. Then
+   `git cat-file -e <remote>/<base>:.agent-kit/config.toml`
    - It fails → **installation**: the kit is not in the base branch yet. Work here, on the branch of the
      installation, and do not commit: the user commits everything together. If the current branch is a
      protected one, ask the user to change to the installation branch first.
@@ -79,9 +80,9 @@ The kit runs `[commands].install` in every new worktree, and `[commands].verify`
    publishes, sends messages or changes real data is never a verification command.
 3. Run them. Keep only the ones that pass; for the others, show the error and record it as an open
    question. If git shows new files afterwards, they belong in `.gitignore`: propose it.
-4. If nothing can be checked yet, propose `python3 .agent-kit/hooks/kitconfig.py check` as a provisional
-   verification: without any command, nothing can be delivered. Write down that the first issue with
-   code must replace it with real tests.
+4. If there is no command yet, or none passes, tell the user and propose `python3 .agent-kit/hooks/kitconfig.py check` as a provisional
+   verification: without any command, nothing can be delivered. Write down that the first issue must
+   replace it with a real check.
 5. If the commands need a tool, such as Node, CI needs it too: propose its setup step for
    `.github/workflows/agent-verify.yml`, between the two "Project toolchains" marks and pinned to a full
    commit SHA that you looked up with `git ls-remote`, never from memory.
@@ -89,7 +90,7 @@ The kit runs `[commands].install` in every new worktree, and `[commands].verify`
 
 ## 5. Show, confirm, write
 Show a short summary: each file, and the main points it will have, with assumptions, open questions and
-the commands marked. **Wait for the user's confirmation, and write nothing before it.** An answer to
+the commands marked. **Wait for the user's confirmation, and write nothing before it.** In a later run, step 6 says where to write. An answer to
 another question is not a confirmation. If the user corrects something, show the correction and ask again.
 Then write what was confirmed: a later idea of yours is an open question, not one more line in the files.
 
@@ -97,14 +98,18 @@ Only what is useful:
 
 | File | Content |
 |---|---|
-| `AGENTS.project.md` | Every agent reads it in every session: at most about 60 lines. Only what an agent cannot see quickly in the code: purpose, map, conventions, rules that must not break, links. Keep the headings it has |
+| `AGENTS.project.md` | Every agent reads it in every session: at most about 60 lines. Only what an agent cannot see quickly in the code: purpose, map, conventions, rules that must not break, links. Use the headings it has, without the empty ones |
 | `docs/project/overview.md` | Product, users, scope and what is out of it, main flows, architecture, decisions with their reasons, assumptions, open questions. Split it only if it becomes hard to read |
 | `docs/project/change-plan.md` | Only for a major change: the parts in step 3, with numbered stages |
 | `.agent-kit/config.toml` | Only `install` and `verify`, with the commands that worked. After editing it, run `scripts/agent-setup.sh` |
+| `.gitignore`, `agent-verify.yml`, style config | Only the changes that you proposed in step 4 |
 
 - **Never overwrite or duplicate** what the project already has. Link to an existing document instead of
   copying it. If it is outdated, say what and why, and propose that correction separately: it is not part
   of this confirmation. If `AGENTS.project.md` already has rules, keep them and add only what is missing.
+- `docs/project/overview.md` and `docs/project/change-plan.md` are different if this skill wrote them: update them
+  in this same summary, and show what changes. A new major change replaces a finished `change-plan.md` (git keeps the
+  old one). If its stages are not finished, ask what happens to them.
 - Leave out a section that would be empty. Do not write "to be defined": use the open questions.
 - The guard asks the user to approve each edit of `AGENTS.project.md`, the config and the workflow. That
   is expected.
@@ -119,4 +124,6 @@ Last, replace the status line at the top of `AGENTS.project.md` (add it if there
 - **Later run:** have the conversation first. Then follow `linear-issue-workflow` from its step 3 with an
   issue for this work: the one the user names or, with their approval, a new one of type `docs` and
   without the `ready` label. Write the files in its worktree, and deliver them in its PR.
+  If you changed `install`, run those commands in the worktree before the first commit. If Linear is not
+  available, tell the user and stop without writing.
 - In both cases, `/plan-issues` is what comes after, once the docs are in the base branch.

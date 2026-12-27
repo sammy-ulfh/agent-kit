@@ -21,9 +21,12 @@ name differs, use the equivalent tool the server actually offers. Never use a to
 deletes, archives or merges (the hook blocks them).
 
 ## 1. Choose
-- If `AGENTS.project.md` says `Project setup: pending`, stop: tell the human to run `/start-project`
-  first. Change nothing in Linear.
-- If the human named an issue, use it (still run step 2).
+- `git fetch <remote>`, then `git show <remote>/<base>:AGENTS.project.md`. Stop, and change nothing in Linear, if:
+  - it says `Project setup: pending` → tell the human to run `/start-project` first;
+  - the file is not there → the installation of the kit is not merged yet: tell the human to finish it, with
+    `/start-project` if their checkout says that the setup is pending.
+- If the human named an issue, use it (still run step 2); it does not need the `ready` label. If it has an
+  open blocker or the `needs_human` label, tell the human and stop.
 - Otherwise list issues in the configured **project** (always filter by it, even if the team
   has other projects), state = the `todo` state, label = the `ready` label, assignee empty or
   me. Drop issues with open blockers: a "blocked by" relation to an issue that is not Done,
@@ -42,10 +45,9 @@ Something missing? Comment what is missing (one short list), add the `needs_huma
 label (add it; never replace the label set), and go back to step 1 for another issue. If
 the human named this issue, stop and tell them instead.
 
-**Is it still valid?** Time passes between writing an issue and taking it. Run `git fetch <remote>` and
-compare the issue with `<remote>/<base>`, not with your checkout: the code it names (`git grep`, `git show`),
-`AGENTS.project.md`, `docs/project/`, and what changed since it was written
-(`git log --oneline --since=<date> <remote>/<base>`). Keep it brief, then:
+**Is it still valid?** Time passes between writing an issue and taking it. Compare the
+issue with `<remote>/<base>`, not with your checkout, which can be behind: the code it names (`git grep`,
+`git show`), `AGENTS.project.md`, `docs/project/`, and what changed since it was written (`git log --oneline --since=<date> <remote>/<base>`). Keep it brief, then:
 - Still valid → continue without asking.
 - A small correction that changes neither the scope nor the criteria, such as a renamed file → write it
   in the claim comment and continue.
