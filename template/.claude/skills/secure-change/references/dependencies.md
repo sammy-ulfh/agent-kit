@@ -4,6 +4,8 @@ In this order. Take the next option only when the one before is not possible, an
 
 1. **Compatible fix.** Update inside the range that the project already accepts, with the package manager and without
    `--force`: `npm audit fix`, `npm update <package>`. `--force` can install a major version, or an older one.
+   If the manifest has an exact version, `npm audit fix` only offers `--force`: install the fixed version of the same
+   major yourself, `npm install <package>@<version>`.
 2. **Upgrade, never downgrade.** If the fix is in a later major version, upgrade the direct dependency that brings the
    vulnerable one: read its migration notes and run the tests. An older version that the advisory does not list can
    have other problems, and it stops receiving fixes. A large upgrade is its own issue.
