@@ -11,16 +11,23 @@ description: Read-only check that Linear matches .agent-kit/config.toml — team
    states, the three labels and the issue types.
 2. `scripts/agent-doctor.sh` — local checks (git, gh, branches, hooks, tools). Report its
    result as is.
-3. Through the `linear` MCP server (read tools only, e.g. `list_teams`/`get_team`,
-   `list_projects`, `list_issue_statuses`, `list_issue_labels`; use whatever read tools the
-   server offers if names differ):
+3. **Which Linear server?** Look at the names of your own tools, `mcp__<server>__<tool>`, also the
+   ones that you must load first. List every server with "linear" in its name, in any case.
+   - The one of the project is `linear`, and `.mcp.json` must give it the address
+     `https://mcp.linear.app/mcp`. Report the server that you use and its address.
+   - Another one, such as `claude_ai_Linear` or a plugin → ⚠: it can use another account or workspace, and
+     its tools are not in the allow list. If there are several, name them all, use only `linear`, and
+     recommend turning off the others for this project in `/mcp`.
+   - `linear` is missing, not connected or not authenticated → ✗, with the step: Claude Code, `/mcp`.
+     Do not check the rest through another server.
+4. Through that server, only with tools that read (list or get teams, projects, statuses and labels;
+   the names change between versions):
    - the team with that **key** exists and you can read it;
    - the **project** exists in that team (exact name);
    - each configured **state** exists with that exact name in the team's workflow, and
      the `in_review` state is reachable (the GitHub integration usually sets it);
    - each configured **label** (`ready`, `needs_human`, `found`) and one label per
      **issue type** exist (team or workspace labels).
-   - If the MCP server is not connected or not authenticated, say so (Claude Code: `/mcp`).
-4. Report a table: check · expected · found · ✓/✗, then the exact manual steps to fix
+5. Report a table: check · expected · found · ✓/✗, then the exact manual steps to fix
    each ✗ (Linear Settings → Teams → <team> → Statuses / Labels; GitHub integration:
    "PR opened → In Review"). Do not fix anything yourself.

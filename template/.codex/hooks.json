@@ -3,7 +3,7 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Bash|apply_patch|Edit|Write|Read|mcp__linear__.*",
+        "matcher": "Bash|apply_patch|Edit|Write|Read|mcp__.*[Ll][Ii][Nn][Ee][Aa][Rr].*__.*",
         "hooks": [
           {
             "type": "command",

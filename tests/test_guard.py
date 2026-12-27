@@ -411,6 +411,36 @@ class OtherRulesTests(GuardTable):
         self.assertDecision("allow", ["pip list"])
 
 
+class LinearTests(GuardTable):
+    """The hosted server renamed its tools in December 2026: `save_issue` became `CreateIssue` and `UpdateIssue`."""
+    SERVERS = ("linear", "Linear", "claude_ai_Linear", "plugin_linear_linear", "my-LINEAR-2")
+
+    def assertTools(self, expected: str, tools: list[str]) -> None:
+        for name in [f"mcp__{server}__{tool}" for server in self.SERVERS for tool in tools]:
+            with self.subTest(tool=name):
+                self.assertEqual(self.decide(self.wt, name, id="x")[0], expected)
+
+    def test_deleting_archiving_and_merging(self):
+        self.assertTools("deny", [
+            "delete_comment", "delete_attachment", "delete_diff_comment", "archive_issue", "merge_issues", "merge_diff",
+            "retire_issue_label", "DeleteIssue", "DeleteComment", "RemoveTeamMember", "MergeIssueLabels",
+            "MergePullRequest", "EnablePullRequestAutoMerge", "deleteissue"])
+
+    def test_pull_requests_and_their_reviews_ask(self):
+        self.assertTools("ask", [
+            "submit_diff_review", "update_diff", "save_diff_comment", "resolve_diff_thread", "UpdatePullRequest",
+            "RerunPullRequestReview", "UpdatePullRequestReviewFinding", "SaveReviewCriterion", "ApproveChanges"])
+
+    def test_reading_and_working_on_issues(self):
+        self.assertTools("allow", [
+            "list_issues", "get_issue", "save_issue", "save_comment", "list_comments", "get_diff", "list_diffs",
+            "get_diff_threads", "ListIssues", "RetrieveEntities", "CreateIssue", "UpdateIssue", "PostComment",
+            "ListPullRequests", "GetPullRequestDiff", "GetPullRequestFile"])
+
+    def test_other_servers_are_not_checked(self):
+        self.assertEqual(self.decide(self.wt, "mcp__tracker__delete_issue", id="x")[0], "allow")
+
+
 class WorkflowTests(GuardTable):
     def test_the_sequence_of_the_skill(self):
         self.assertDecision("allow", ["python3 .agent-kit/hooks/kitconfig.py show", f"scripts/agent-worktree.sh {BRANCH}"], cwd=self.main)

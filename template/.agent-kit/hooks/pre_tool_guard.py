@@ -66,7 +66,9 @@ GH_OPTIONS = {
 GH_LONG_OPTIONS = {"--input", "--hostname", "--cache"}  # these have no short form
 MERGE_ENDPOINT = re.compile(r"(pulls/[^/\s]+/merge|/merges)\b")
 MERGE_MUTATION = re.compile(r"mergePullRequest|enablePullRequestAutoMerge|enqueuePullRequest|mergeBranch", re.I)
-LINEAR_DESTRUCTIVE_RE = re.compile(r"(delete|remove|archive|merge|destroy|trash)", re.I)
+# Linear's tools have had two naming styles: `merge_diff` and `MergePullRequest`.
+LINEAR_DESTRUCTIVE_RE = re.compile(r"delete|remove|archive|merge|destroy|trash|retire", re.I)
+LINEAR_PULL_REQUEST_RE = re.compile(r"(?!get|list|search|retrieve).*(diff|pull_?request|review|approve)", re.I)
 
 # Kit state in <git-common-dir>/agent-kit/: the verification stamps and the attempt counters.
 KIT_STATE_PATH = re.compile(r"\.git/+agent-kit(/|\b)")
@@ -660,9 +662,13 @@ def evaluate(event: hooklib.ToolEvent) -> Verdict:
                 v.deny(f"Searching `{pattern}` would read secret files. Narrow the glob.")
     elif event.kind == "mcp":
         tool = re.split(r"__|\.", event.tool_name)[-1]
-        if "linear" in event.tool_name.lower() and LINEAR_DESTRUCTIVE_RE.search(tool):
+        if "linear" not in event.tool_name.lower():
+            return v
+        if LINEAR_DESTRUCTIVE_RE.search(tool):
             v.deny(f"`{event.tool_name}` deletes, archives or merges in Linear. Agents never do that: "
                    "comment on the issue and add the needs-human label instead.")
+        elif LINEAR_PULL_REQUEST_RE.match(tool):
+            v.ask(f"`{event.tool_name}` changes a pull request or its review. A human reviews and approves.")
     return v
 
 

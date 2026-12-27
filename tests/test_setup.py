@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import unittest
 
@@ -59,6 +60,31 @@ class SetupTests(RepoCase):
         self.run_setup()
         hooks = json.loads((self.path / ".claude/settings.json").read_text())["hooks"]["PreToolUse"]
         self.assertLessEqual({"Bash", "Monitor"}, set(hooks[0]["matcher"].split("|")))
+
+    def test_the_guard_sees_every_linear_server(self):
+        """Claude Code tests the matcher as a JavaScript regular expression: case-sensitive and unanchored."""
+        self.run_setup()
+        hooks = json.loads((self.path / ".claude/settings.json").read_text())["hooks"]["PreToolUse"]
+        codex = json.loads((TEMPLATE / ".codex/hooks.json").read_text())["hooks"]["PreToolUse"]
+        for matcher in (hooks[0]["matcher"], codex[0]["matcher"]):
+            for server in ("linear", "Linear", "claude_ai_Linear", "plugin_linear_linear", "LINEAR"):
+                with self.subTest(matcher=matcher, server=server):
+                    self.assertRegex(f"mcp__{server}__DeleteIssue", matcher)
+            self.assertNotRegex("mcp__github__delete_issue", matcher)
+
+    def test_linear_tools_allowed_without_asking(self):
+        """Only what the skills need, in both naming styles. Old wildcards of the kit go away; yours stay."""
+        settings = self.path / ".claude/settings.json"
+        settings.parent.mkdir()
+        settings.write_text(json.dumps({"permissions": {"allow": [
+            "mcp__linear__list_*", "mcp__linear__get_*", "mcp__linear__search_*", "mcp__linear__create_comment",
+            "mcp__linear__save_project"]}}))
+        self.run_setup()
+        allow = json.loads(settings.read_text())["permissions"]["allow"]
+        linear = {rule.removeprefix("mcp__linear__") for rule in allow if "linear" in rule}
+        self.assertLessEqual({"list_issues", "save_issue", "ListIssues", "RetrieveEntities", "CreateIssue", "UpdateIssue",
+                              "PostComment", "save_project"}, linear)
+        self.assertFalse([name for name in linear if re.search("[*]|diff|review|pull|delete|merge", name, re.I)])
 
     def test_working_files_are_ignored_by_git(self):
         (self.path / ".gitignore").write_text("__pycache__/\n")

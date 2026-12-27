@@ -32,6 +32,19 @@ CLAUDE_BLOCK = "@AGENTS.md\n@AGENTS.project.md"
 GITIGNORE_BLOCK = ".claude/settings.local.json\n.agent-kit/**/__pycache__/\n.agent-kit-*"
 LINEAR_MCP = {"type": "http", "url": "https://mcp.linear.app/mcp"}
 HOOK_MARK = ".agent-kit/hooks/"
+# Any server with "linear" in its name, such as `claude_ai_Linear`. The matcher is a JavaScript regular
+# expression, which has no portable option to ignore the case.
+LINEAR_MATCHER = "mcp__.*[Ll][Ii][Nn][Ee][Aa][Rr].*__.*"
+# What the skills need from Linear, by the two naming styles of its server. Everything else asks.
+LINEAR_TOOLS = (
+    "list_issues", "get_issue", "list_comments", "list_issue_statuses", "list_issue_labels", "list_teams", "get_team",
+    "list_projects", "get_project", "list_users", "get_user", "extract_images", "save_issue", "save_comment",
+    "ListIssues", "RetrieveEntities", "SearchEntities", "DescribeEntityTypes", "ListIssueLabels", "ListTeams",
+    "ListProjects", "ListUsers", "GetCurrentUser", "ExtractImages", "ViewImage", "CreateIssue", "UpdateIssue",
+    "PostComment",
+)
+# Rules that older versions of the kit added and that allow more than that.
+OLD_ALLOW = {f"mcp__linear__{tool}" for tool in ("list_*", "get_*", "search_*", "create_comment")}
 
 
 class Setup:
@@ -94,7 +107,7 @@ class Setup:
         kit = desired_claude_settings(cfg)
         merged = json.loads(json.dumps(current))
         perms = merged.setdefault("permissions", {})
-        allow = perms.setdefault("allow", [])
+        allow = perms["allow"] = [r for r in perms.get("allow", []) if r not in OLD_ALLOW]
         allow += [r for r in kit["permissions"]["allow"] if r not in allow]
         # Always last and in order: a `!` rule only reopens what the rules before it deny.
         kit_deny = kit["permissions"]["deny"]
@@ -190,9 +203,7 @@ def desired_claude_settings(cfg: dict) -> dict:
         # The guard narrows these: base must be the base branch, no merges, writes ask.
         "Bash(gh pr create:*)", "Bash(gh api:*)",
         "Bash(gh pr view:*)", "Bash(gh pr diff:*)", "Bash(gh pr checks:*)", "Bash(gh pr comment:*)",
-        "mcp__linear__list_*", "mcp__linear__get_*", "mcp__linear__search_*",
-        "mcp__linear__extract_images", "mcp__linear__save_issue", "mcp__linear__save_comment",
-        "mcp__linear__create_comment",
+        *(f"mcp__linear__{tool}" for tool in LINEAR_TOOLS),
     ]
     secrets = cfg["paths"]["secrets"] + [f"!{name}" for name in cfg["paths"]["secrets_allowed"]]
     deny = ["Bash(gh pr merge:*)"] + [f"{tool}({pattern})" for tool in ("Read", "Edit") for pattern in secrets]
@@ -201,7 +212,7 @@ def desired_claude_settings(cfg: dict) -> dict:
         "enabledMcpjsonServers": ["linear"],
         "permissions": {"allow": allow, "deny": deny},
         "hooks": {"PreToolUse": [{
-            "matcher": "Bash|Monitor|Read|Grep|Edit|Write|MultiEdit|NotebookEdit|mcp__linear__.*",
+            "matcher": f"Bash|Monitor|Read|Grep|Edit|Write|MultiEdit|NotebookEdit|{LINEAR_MATCHER}",
             "hooks": [{"type": "command", "command": guard, "timeout": 30, "onFailure": "block"}],
         }]},
     }
