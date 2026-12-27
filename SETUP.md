@@ -155,7 +155,7 @@ Also for a major change or migration.
 
    **Expected:** `git branch -r` shows `origin/develop` and `origin/main`.
 4. Run the commands that check your code, such as `npm test`, if you have them. They should pass **before**
-   you install the kit, because it runs them on every commit.
+   you install the kit, because it runs them on every commit. If one fails, correct it first, or leave it out in step 5.
 
 ## 4. Install the kit
 
@@ -200,8 +200,8 @@ and writes it down for the agents. It never writes application code.
 - what the project does, for whom, and what comes next;
 - what must never break, and which data is sensitive;
 - how to install and test the project;
-- a file with your notes or plan, without passwords or personal data. Keep it outside the repo if you do not want to
-  commit it.
+- a file with your notes or plan, without passwords or personal data. Give its path in the conversation. Keep it outside
+  the repo if you do not want to commit it.
 
 On the same branch as step 4, without committing:
 
@@ -224,14 +224,15 @@ claude
 **5.2. Answer.** It asks a few questions at a time and recommends answers. You can always say
 **"I don't know yet"**: it stays as an open question. If the repo is public, it asks you before it writes prices or strategy.
 
-**5.3. Approve the commands.** It proposes the commands that install and check your project, and runs them only
-after you say yes. It saves the ones that work. Without code there is nothing to test, so it proposes a provisional
-check, and your first issue replaces it. If GitHub needs a tool to run them, such as Node, it also proposes that change.
+**5.3. Approve the commands.** It proposes the commands that install and check your project, and runs them only after
+you say yes. It saves the ones that work. Without code there is nothing to test, so it proposes a provisional check,
+and your first issue replaces it: `/plan-issues` puts that issue first. If GitHub needs a tool to run them, such as
+Node, it also proposes that change.
 
 **5.4. Confirm the summary.** It shows what it will write, and writes nothing before you confirm. Claude Code then
 asks for permission to edit files of the setup: say yes if they are the ones in the summary.
 
-**Expected:** `git status` shows these files, together with the ones of the kit:
+**Expected:** `git status -uall` shows these files, together with the ones of the kit:
 
 | File | What it has |
 |---|---|
@@ -241,8 +242,8 @@ asks for permission to edit files of the setup: say yes if they are the ones in 
 | `.agent-kit/config.toml` | Your commands, in `install` and `verify` |
 
 **Read them before you continue**, and correct what is wrong: every agent will trust them. Look at two things in `.agent-kit/config.toml`:
-- The names in `[linear.states]` must be the ones that you use in Linear. If one does not exist there yet, do not
-  change it here: you create it in step 7.
+- The names in `[linear.states]` must be the ones of your Linear team. If your team uses another name, such as `Doing`,
+  write it here. If it has no such state, leave the name: you create it in step 7.
 - If there are files that agents must never change, list them in `[paths]`, for example
   `protected = ["db/migrations/**"]`.
 
@@ -395,32 +396,31 @@ These rules do not stop an agent that uses your login from merging a green PR. S
 
 *The login, once per person. `/setup-check`, once per project.*
 
-In the folder of your project, on `develop`:
+In the folder of your project, on `develop`. If Claude Code asks, trust the folder:
 
 ```bash
 claude
 ```
 
-1. If Claude Code asks, trust the folder, as in step 5.
-2. Write `/mcp`, choose `linear` and log in with your browser. *MCP* is how Claude Code talks to
-   other services. If it asks to use the `linear` server of this project, say yes.
+1. Write `/mcp`, choose `linear` and log in with your browser. *MCP* is how Claude Code talks to
+   other services.
    **Expected:** `/mcp` shows `linear` as connected.
-3. Write `/setup-check`. It compares Linear with your config and changes nothing.
+2. Write `/setup-check`. It compares Linear with your config and changes nothing.
    **Expected:** a table with `✓` in every line. For each `✗` it says what to change.
 
 ## 10. Create your issues
 
-*Once per stage of the project.* An issue is one small change that fits in one PR, with criteria that somebody can
-check. There are four ways to create them, and you can mix them:
+*Once per stage: a group of related issues, normally up to 10.* An issue is one small change that fits in one PR, with
+criteria that somebody can check. There are four ways to create them, and you can mix them:
 
 | Way | What you do |
 |---|---|
-| **From the project's documents** | Write `/plan-issues`. It proposes the issues of the next stage, from what `/start-project` wrote |
+| **From the project's documents** | Write `/plan-issues`. It proposes the issues of the next stage, from what `/start-project` wrote. Use this one also if you gave your plan to `/start-project`: the documents have the corrected version |
 | **From a file made elsewhere** | Write `/plan-issues <file>`, for example with a list from another AI. It compares each task with your code, and tells you what to split, merge, correct or drop, and why |
 | **In conversation** | Write `/plan-issues` and a topic, such as `/plan-issues discount codes`. It asks what it needs to know |
 | **Directly in Linear** | Write them yourself, with your template |
 
-`/plan-issues` shows you the complete list, and creates nothing until you approve it.
+`/plan-issues` shows you the complete list, and must create nothing until you approve it.
 
 **Who adds `agent-ready`?** Only you decide it, when the issue is clear and has no open questions:
 - After `/plan-issues` creates the issues, it asks which ones are ready. It adds the label to the ones that you name.
@@ -443,8 +443,9 @@ An example of a good issue, for a small shop:
 > **Out of scope**
 > Discount codes.
 
-If you write it in Linear, give it **one** type label (here, `feature`), `agent-ready`, and the state `Todo`. Leave
-it without an assignee, or assign it to yourself: the agent skips the issues of other people.
+If you write it in Linear, put it in the project of step 2, and give it **one** type label (here, `feature`),
+`agent-ready`, and the state `Todo`. Leave it without an assignee, or assign it to yourself: the agent skips the
+issues of other people.
 
 ## 11. First issue
 
@@ -457,7 +458,7 @@ it without an assignee, or assign it to yourself: the agent skips the issues of 
 ```
 
 Without an ID, `/next-issue` takes the issue with `agent-ready` that has the highest priority. With an ID, it takes
-that one, also without the label.
+that one, also without the label: naming it is your approval.
 
 Claude Code may ask for permission during the work. Read the command, and say yes only if you
 understand it. To choose how often it asks, read
@@ -504,15 +505,15 @@ git worktree remove ../<your-project>-ABC-2
 ```
 
 **When you want to publish**, open a PR from `develop` to `main` yourself and merge it. The check
-refuses a PR to `main` from any other branch.
+refuses a PR to `main` from any other branch, so urgent fixes go through `develop` too.
 
 ### When to run the commands again
 
 - **`/plan-issues`**: when the issues of a stage are finished, or when you have new ideas. It does not repeat the issues
   that already exist.
 - **`/start-project`**: before a large change in the stack, the data or what the product is. This time the documents
-  change with an issue, a branch and a PR. Merge that PR, and then run `/plan-issues`. For small changes you do
-  not need it: the agent corrects the documents in the PR of each issue.
+  change with an issue, a branch and a PR: give it the ID of an issue, or let it create one. Merge that PR, and then
+  run `/plan-issues`. For small changes you do not need it: the agent corrects the documents in the PR of each issue.
 
 ## Final checklist
 
