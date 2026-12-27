@@ -81,6 +81,17 @@ class SetupTests(RepoCase):
         self.assertIn("core.hooksPath is `.husky`", self.run_setup().stdout)
         self.assertEqual(self.repo.git("config", "core.hooksPath").stdout.strip(), ".husky")
 
+    def test_project_rules_start_as_pending_and_are_never_replaced(self):
+        template = (TEMPLATE / "AGENTS.project.md.jinja").read_text()
+        rule = (TEMPLATE / ".agent-kit/AGENTS.common.md").read_text()
+        rules = self.path / "AGENTS.project.md"
+        self.run_setup()
+        for text in (template, rule, rules.read_text()):  # the rule looks for the exact words of the status
+            self.assertIn("Project setup: pending", text.replace("**", ""))
+        rules.write_text("> **Project setup: done** — continue, 2026-01-31.\n")
+        self.run_setup()
+        self.assertEqual(rules.read_text(), "> **Project setup: done** — continue, 2026-01-31.\n")
+
     def test_nothing_for_other_agents(self):
         self.run_setup()
         self.assertFalse((self.path / ".agents").exists())

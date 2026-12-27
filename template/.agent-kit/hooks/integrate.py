@@ -80,8 +80,8 @@ class Setup:
             self.block("AGENTS.md", rules, BEGIN, END, top=True)
             self.block("CLAUDE.md", CLAUDE_BLOCK, BEGIN, END, top=True)
         if not (self.root / "AGENTS.project.md").exists():
-            self.write("AGENTS.project.md", "# Project rules\n\nAdd this project's rules here. "
-                       "agent-kit updates never touch this file.\n", "created")
+            self.write("AGENTS.project.md", "# Project rules\n\n> **Project setup: pending.** Run `/start-project` in "
+                       "Claude Code to fill in this file.\n\nagent-kit updates never touch this file.\n", "created")
 
     def claude_settings(self, cfg: dict) -> None:
         rel = ".claude/settings.json"

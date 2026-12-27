@@ -44,6 +44,18 @@ install_kit() {
   ( cd "$dir" && $COPIER copy --trust --defaults --vcs-ref main -d "project_name=$name" -d "linear_team_key=$key" \
       -d "linear_project=$name" "$@" "$WORK/kit" . )
 }
+# set_commands <project dir> <install list> <verify list>: what /start-project writes in the config
+set_commands() {
+  python3 - "$@" <<'EOF'
+import pathlib, re, sys
+path = pathlib.Path(sys.argv[1], ".agent-kit/config.toml")
+text = path.read_text()
+for key, value in (("install", sys.argv[2]), ("verify", sys.argv[3])):
+    text, found = re.subn(rf"(?m)^{key} = \[\]", lambda _: f"{key} = {value}", text)
+    assert found == 1, key
+path.write_text(text)
+EOF
+}
 
 scenario_hooks() {
 local file; for file in "$WORK"/kit/tests/test_*.py; do
@@ -57,11 +69,12 @@ done
 
 scenario_install() {
 P="$WORK/empty"; git init -q -b main "$P"
-install_kit "$P" Empty ABC -d 'verify_commands=["true"]' >"$WORK/copy-empty.log" 2>&1
+install_kit "$P" Empty ABC >"$WORK/copy-empty.log" 2>&1
 expect "copier copy succeeds" grep -q "agent-kit installed" "$WORK/copy-empty.log"
 for f in AGENTS.md AGENTS.project.md CLAUDE.md .claude/settings.json .mcp.json .gitignore \
          .agent-kit/config.toml .claude/skills/linear-issue-workflow/SKILL.md \
          .claude/skills/address-review/SKILL.md .claude/skills/setup-check/SKILL.md \
+         .claude/skills/start-project/SKILL.md .claude/skills/plan-issues/SKILL.md \
          .claude/skills/secure-change/SKILL.md .claude/skills/secure-change/references/risks.md \
          .claude/agents/change-reviewer.md .agent-kit/readable-code.md .agent-kit/semgrep-requirements.txt \
          .claude/commands/next-issue.md scripts/agent-verify.sh scripts/agent-worktree.sh \
@@ -73,9 +86,16 @@ expect "CLAUDE.md imports AGENTS.md and AGENTS.project.md" grep -q '^@AGENTS.pro
 expect "guard hook fails closed (onFailure: block)" grep -q '"onFailure": "block"' "$P/.claude/settings.json"
 expect "guard hook has the missing-python3/script fallback" grep -q 'could not run' "$P/.claude/settings.json"
 expect "git hooks enabled" test "$(git -C "$P" config --get core.hooksPath)" = ".agent-kit/githooks"
+expect "the project setup is pending, in a line that a person sees" grep -q '^> \*\*Project setup: pending' "$P/AGENTS.project.md"
+expect "the common rules tell agents what to do then" grep -q 'Project setup: pending' "$P/AGENTS.md"
+expect "the installer points at /start-project" grep -q "/start-project" "$WORK/copy-empty.log"
+expect_not "and does not ask for commands" grep -q "_commands" "$P/.copier-answers.yml"
+# A project without code: the provisional command that /start-project proposes is enough to deliver.
+set_commands "$P" '[]' '["python3 .agent-kit/hooks/kitconfig.py check"]'
 expect "config is valid" python3 "$P/.agent-kit/hooks/kitconfig.py" --root "$P" check
 expect "initial commit passes pre-commit and commit-msg" git -C "$P" commit -q --allow-empty -m "chore: start (ABC-1)"
 ( cd "$P" && git add -A && git commit -q -m "chore: install agent-kit (ABC-1)" ) >/dev/null 2>&1
+expect "the provisional verification passes on it" bash -c "cd '$P' && scripts/agent-verify.sh"
 expect "install commit accepted" test -z "$(git -C "$P" status --porcelain)"
 expect_not "commit-msg rejects 'wip'" git -C "$P" commit -q --allow-empty -m "wip"
 expect "setup is idempotent (--check clean)" bash -c "cd '$P' && scripts/agent-setup.sh --check"
@@ -89,13 +109,10 @@ expect "no language setting in the answers or the config" bash -c "! grep -niE '
 
 scenario_answers() {
 answer() { rm -rf "$WORK/p"; git init -q -b main "$WORK/p"; install_kit "$WORK/p" "R&D's" ABC "$@" >"$WORK/answer.log" 2>&1; }
-for value in 'npm test' '{"run": "x"}' '["npm test", ""]' '[{"name": "x"}]' '[1]'; do
-  expect_not "verify_commands=$value is refused" answer -d "verify_commands=$value"
-  expect "and nothing was created" test ! -e "$WORK/p/.agent-kit"
-done
-expect "a list of commands is accepted" answer -d "verify_commands=[\"a && b 'c' <d>\", {name: tests, run: npm test}]"
-expect "and written as a person would" grep -qF "verify = [\"a && b 'c' <d>\", { name = \"tests\", run = \"npm test\" }]" "$WORK/p/.agent-kit/config.toml"
-expect "and the project name too" grep -qF "name = \"R&D's\"" "$WORK/p/.agent-kit/config.toml"
+expect_not "a wrong team key is refused" answer -d linear_team_key=abc
+expect "and nothing was created" test ! -e "$WORK/p/.agent-kit"
+expect "a name with quotes is accepted" answer
+expect "and written as a person would" grep -qF "name = \"R&D's\"" "$WORK/p/.agent-kit/config.toml"
 expect "the config is valid" python3 "$WORK/p/.agent-kit/hooks/kitconfig.py" --root "$WORK/p" check
 
 P="$WORK/linked"; git init -q -b main "$P"; echo "Our rule." >"$P/AGENTS.md"; ln -s AGENTS.md "$P/CLAUDE.md"
@@ -115,12 +132,16 @@ printf '{"mcpServers":{"github":{"type":"http","url":"https://example.invalid/mc
 printf 'Our PR template\n' >"$P/.github/pull_request_template.md"
 printf 'model = "x"\n' >"$P/.codex/config.toml"
 printf '#!/bin/sh\necho own-hook\n' >"$P/.git/hooks/pre-commit"; chmod +x "$P/.git/hooks/pre-commit"
+mkdir -p "$P/docs/project"; echo "Our own overview." >"$P/docs/project/overview.md"
+[ -z "${OWN_PROJECT_RULES:-}" ] || echo "$OWN_PROJECT_RULES" >"$P/AGENTS.project.md"
 git -C "$P" add -A && git -C "$P" commit -q -m initial
-install_kit "$P" Existing EXT -d 'verify_commands=["true"]' "$@" >"$WORK/copy-existing.log" 2>&1
+install_kit "$P" Existing EXT "$@" >"$WORK/copy-existing.log" 2>&1
 }
 
 scenario_existing() {
-make_existing_project
+OWN_PROJECT_RULES="Our project rules." make_existing_project
+expect "your AGENTS.project.md is untouched" test "$(cat "$P/AGENTS.project.md")" = "Our project rules."
+expect "your docs/project/ is untouched" test "$(cat "$P/docs/project/overview.md")" = "Our own overview."
 expect "copier copy succeeds" grep -q "agent-kit installed" "$WORK/copy-existing.log"
 for pair in "AGENTS.md:Always use tabs." "CLAUDE.md:Claude: run make lint." ".gitignore:node_modules/" \
             ".claude/settings.json:Bash(make:*)" ".claude/settings.json:Read(./private/**)" \
@@ -138,7 +159,16 @@ expect "setup told the human about the existing hooks" grep -q "already has git 
 }
 
 scenario_update() {
-make_existing_project -d codex_antigravity=true --skip .codex/config.toml
+# A kit from before /start-project, whose installer asked for the commands.
+cp "$WORK/kit/copier.yml" "$WORK/copier.yml"
+printf '\n%s_commands:\n  type: yaml\n  default: "[]"\n' install verify >>"$WORK/kit/copier.yml"
+git -C "$WORK/kit" commit -qam "kit that asks for the commands"
+make_existing_project -d codex_antigravity=true --skip .codex/config.toml \
+  -d 'install_commands=["true"]' -d 'verify_commands=["test 1 = 1", {name: tests, run: "true"}]'
+cp "$WORK/copier.yml" "$WORK/kit/copier.yml"
+expect "an old answer is written as a person would" grep -qF 'verify = ["test 1 = 1", { name = "tests", run = "true" }]' "$P/.agent-kit/config.toml"
+expect "the setup starts as pending" grep -q "Project setup: pending" "$P/AGENTS.project.md"
+sed -i 's/^> \*\*Project setup: pending.*/> **Project setup: done** — continue, 2026-01-31./' "$P/AGENTS.project.md"
 expect "with the option on, both agents get their files" test -f "$P/.codex/hooks.json" -a -f "$P/.agents/hooks.json"
 expect "and the skills are links" test "$(readlink "$P/.agents/skills/address-review")" = ../../.claude/skills/address-review
 git -C "$P" add -A && git -C "$P" commit -q -m "chore: install agent-kit (EXT-1)"
@@ -170,7 +200,9 @@ expect "agent-update.sh succeeds without tags" update
 expect_not "and Copier's temporary copies give no warning about core.hooksPath" grep -q "core.hooksPath is" "$WORK/update.log"
 expect "the answers point at the new commit on main" \
   grep -q "_commit: .*$(git -C "$WORK/kit" rev-parse --short=7 main)" "$P/.copier-answers.yml"
-for pair in "AGENTS.project.md:LOCAL-PROJECT-RULE" ".agent-kit/config.toml:LOCAL-CONFIG-EDIT" \
+for pair in "AGENTS.project.md:LOCAL-PROJECT-RULE" "AGENTS.project.md:Project setup: done" \
+            "docs/project/overview.md:Our own overview." '.agent-kit/config.toml:install = ["true"]' \
+            '.agent-kit/config.toml:verify = ["test 1 = 1", { name = "tests", run = "true" }]' ".agent-kit/config.toml:LOCAL-CONFIG-EDIT" \
             ".agent-kit/config.toml:KIT-V2-COMMENT" ".github/workflows/agent-verify.yml:LOCAL-WORKFLOW-EDIT" \
             ".github/workflows/agent-verify.yml:KIT-V2-WORKFLOW" "AGENTS.md:LOCAL-OUTSIDE-BLOCK" \
             "AGENTS.md:KIT-V2-RULE" "AGENTS.md:Always use tabs." ".claude/settings.json:Bash(make test:*)" \
@@ -190,6 +222,9 @@ printf '\n- KIT-V3-RULE\n' >>"$WORK/kit/template/.agent-kit/AGENTS.common.md"
 git -C "$WORK/kit" commit -qam "kit v3"
 expect "agent-update.sh succeeds when the kit has an old tag" update
 expect "it installs main, not the tag" grep -q "KIT-V3-RULE" "$P/AGENTS.md"
+expect_not "the answers do not have the commands any more" grep -q "_commands" "$P/.copier-answers.yml"
+expect "and the config still has them, after a second update" grep -qF 'verify = ["test 1 = 1", {' "$P/.agent-kit/config.toml"
+expect_not "the project setup is not pending again" grep -q "setup: pending" "$P/AGENTS.project.md"
 expect "local rules are still there" grep -q "LOCAL-PROJECT-RULE" "$P/AGENTS.project.md"
 mkdir "$WORK/fresh" && git init -q -b main "$WORK/fresh"
 install_kit "$WORK/fresh" Fresh NEW >"$WORK/copy-fresh.log" 2>&1
@@ -203,10 +238,9 @@ printf 'def add(a, b):\n    return a + b\n' >"$P/calc.py"
 printf 'import unittest\nfrom calc import add\n\nclass T(unittest.TestCase):\n    def test_add(self):\n        self.assertEqual(add(2, 3), 5)\n' >"$P/tests/test_calc.py"
 printf '.deps/\n__pycache__/\n' >"$P/.gitignore"; : >"$P/tests/__init__.py"
 git -C "$P" add -A && git -C "$P" commit -q -m initial
-install_kit "$P" Flow ABC \
-    -d 'install_commands=["mkdir -p .deps && touch .deps/installed"]' \
-    -d 'verify_commands=[{"name": "dependencies installed", "run": "test -f .deps/installed"}, {"name": "unit tests", "run": "python3 -m unittest discover -s tests -t ."}]' \
-    >"$WORK/copy-flow.log" 2>&1
+install_kit "$P" Flow ABC >"$WORK/copy-flow.log" 2>&1
+set_commands "$P" '["mkdir -p .deps && touch .deps/installed"]' \
+  '[{ name = "dependencies installed", run = "test -f .deps/installed" }, { name = "unit tests", run = "python3 -m unittest discover -s tests -t ." }]'
 ( cd "$P" && mkdir -p .deps && touch .deps/installed )   # the human's checkout has its dependencies
 git -C "$P" add -A && git -C "$P" commit -q -m "chore: install agent-kit (ABC-1)" >/dev/null 2>&1 || true
 expect "install commit (pre-commit ran the verification in the main checkout)" test -z "$(git -C "$P" status --porcelain)"
@@ -274,8 +308,9 @@ expect_guard deny "$WT" "gh pr create --base develop --title t --body-file pr.md
 scenario_workflow() {
 P="$WORK/flow"; R="$WORK/origin.git"
 git init -q --bare -b main "$R"; git init -q -b main "$P"; echo "def limit(): return 3" >"$P/login.py"
-install_kit "$P" Flow ABC -d 'install_commands=["touch .agent-kit-installed"]' \
-  -d 'verify_commands=["cd $(mktemp -d) && git init -q . && git commit -q --allow-empty -m from-a-test", "python3 -c \"import login\""]' >"$WORK/copy.log" 2>&1
+install_kit "$P" Flow ABC >"$WORK/copy.log" 2>&1
+set_commands "$P" '["touch .agent-kit-installed"]' \
+  '["cd $(mktemp -d) && git init -q . && git commit -q --allow-empty -m from-a-test", "python3 -c \"import login\""]'
 printf '__pycache__/\n' >>"$P/.gitignore"
 git -C "$P" add -A && git -C "$P" commit -q -m "chore: install agent-kit (ABC-1)" >/dev/null 2>&1
 git -C "$P" remote add origin "$R"; git -C "$P" push -q origin main main:develop
@@ -288,6 +323,18 @@ step() { # step <cwd> <command>
 }
 branch=feature/abc-5-limit-attempts; wt="$WORK/flow-ABC-5"
 step "$P" "python3 .agent-kit/hooks/kitconfig.py show"
+# /start-project: it tells an installation from a later run, and the person approves the edits of the setup.
+step "$P" "git cat-file -e origin/develop:.agent-kit/config.toml"
+step "$P" "git ls-files && git log --oneline -15"
+for file in docs/project/overview.md:allow docs/project/change-plan.md:allow AGENTS.project.md:ask .agent-kit/config.toml:ask; do
+  got="$(guard "$P" "$(tool_json Write "$P/${file%:*}" "$P")")"
+  if [ "$got" = "${file#*:}" ]; then ok "guard ${file#*:}: write ${file%:*}"; else bad "write ${file%:*}: $got"; fi
+done
+# /next-issue: is the issue still valid in the base branch?
+step "$P" "git fetch origin"
+step "$P" "git grep -n limit origin/develop -- login.py"
+step "$P" "git show origin/develop:login.py"
+step "$P" "git log --oneline --since=2020-01-01 origin/develop"
 step "$P" "scripts/agent-worktree.sh $branch"
 echo "def limit(): return 5" >"$wt/login.py"
 step "$wt" "git add login.py && git commit -m 'feat(auth): limit login attempts (ABC-5)'"
@@ -327,7 +374,8 @@ scenario_scanners() {
 export XDG_CACHE_HOME="$WORK/cache"
 P="$WORK/scan"; git init -q -b main "$P"; git -C "$P" commit -q --allow-empty -m initial
 git -C "$P" update-ref refs/remotes/origin/develop HEAD   # so that the scanners read the whole install
-install_kit "$P" Scan ABC -d 'verify_commands=["true"]' >"$WORK/copy-scan.log" 2>&1
+install_kit "$P" Scan ABC >"$WORK/copy-scan.log" 2>&1
+set_commands "$P" '[]' '["true"]'
 git -C "$P" add -A && git -C "$P" commit -q -m "chore: install agent-kit (ABC-1)"
 ci() { ( cd "$P" && scripts/agent-verify.sh --ci --pr-base develop --pr-head feature/abc-2-flaws ) >"$WORK/ci.log" 2>&1; }
 

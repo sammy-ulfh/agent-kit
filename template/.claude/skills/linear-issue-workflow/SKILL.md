@@ -21,6 +21,8 @@ name differs, use the equivalent tool the server actually offers. Never use a to
 deletes, archives or merges (the hook blocks them).
 
 ## 1. Choose
+- If `AGENTS.project.md` says `Project setup: pending`, stop: tell the human to run `/start-project`
+  first. Change nothing in Linear.
 - If the human named an issue, use it (still run step 2).
 - Otherwise list issues in the configured **project** (always filter by it, even if the team
   has other projects), state = the `todo` state, label = the `ready` label, assignee empty or
@@ -36,16 +38,28 @@ in the issue), and images if any. It must have:
 - **acceptance criteria** that can be checked (by a test, a command or an observable result);
 - exactly **one type label** from the configured types.
 
-Missing or contradictory? Comment what is missing (one short list), add the `needs_human`
+Something missing? Comment what is missing (one short list), add the `needs_human`
 label (add it; never replace the label set), and go back to step 1 for another issue. If
 the human named this issue, stop and tell them instead.
+
+**Is it still valid?** Time passes between writing an issue and taking it. Run `git fetch <remote>` and
+compare the issue with `<remote>/<base>`, not with your checkout: the code it names (`git grep`, `git show`),
+`AGENTS.project.md`, `docs/project/`, and what changed since it was written
+(`git log --oneline --since=<date> <remote>/<base>`). Keep it brief, then:
+- Still valid → continue without asking.
+- A small correction that changes neither the scope nor the criteria, such as a renamed file → write it
+  in the claim comment and continue.
+- Outdated, already done, contradictory, or in need of another scope or other criteria → stop
+  (step 11), with a concrete recommendation: the new text you propose, or to close it, and the path or
+  commit that shows why. Do not claim it and do not take another issue. Never change the acceptance
+  criteria yourself.
 
 ## 3. Claim
 1. Build the branch name: `<type>/<id lowercase>-<2–6 words in kebab-case>`, e.g.
    `feature/abc-42-email-login`. Don't trust Linear's suggested name.
 2. Set the `in_progress` state and assign the issue to yourself.
 3. Comment: `🤖 <agent> took this issue — branch <branch>`
-   (`<agent>` = `claude-code`, `codex` or `antigravity`).
+   (`<agent>` = `claude-code`, `codex` or `antigravity`), plus the small corrections of step 2, if any.
 4. **Re-read** the issue and its comments. If the assignee is someone else or another agent
    claimed it first, undo nothing of theirs: stop and tell the human.
 
@@ -77,6 +91,7 @@ Never edit the main checkout or another agent's worktree.
   need it.
 - Write the failing test for each acceptance criterion first, then the code. New behaviour
   always has tests.
+- If the change makes `AGENTS.project.md` or a document of the project wrong, correct it in this same PR.
 - Small commits: `type(scope): description (ID)`. The commit-msg hook checks the format;
   the pre-commit hook runs the verification.
 - Need new work from the base? `git fetch <remote> && git merge <remote>/<base>`. Never rebase.
@@ -139,7 +154,7 @@ Use the `address-review` skill (`/address-review <ID or PR>`).
 ## 11. Stop and ask
 Comment on the issue (what blocks you, what you tried, the question), add the `needs_human`
 label, tell the human, and stop working on it. The human answers and removes the label. Stop when:
-- the issue is ambiguous, or contradicts the code or `AGENTS.project.md`;
+- the issue is outdated or ambiguous, or contradicts the code or `AGENTS.project.md`;
 - it needs a product decision (behaviour, data, security, money, UX not specified);
 - a hook or permission blocks a step (never work around it, never edit the hook);
 - verification failed `verify.max_attempts` times on this branch;

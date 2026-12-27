@@ -18,7 +18,7 @@ in_review = "In Review"
 done = "Done"            # agents never set it
 
 [linear.labels]
-ready = "agent-ready"    # added by a human: the issue may be taken
+ready = "agent-ready"    # the issue may be taken: only a human decides it
 needs_human = "needs-human"
 found = "agent-found"    # issues agents create for out-of-scope findings
 
@@ -34,13 +34,16 @@ worktree_path = "../{repo}-{issue}"   # relative to the main checkout
 [commits]
 types = ["feat", "fix", "docs", "refactor", "test", "perf", "build", "ci", "chore", "style", "revert"]
 
+{#- The installer no longer asks for the commands. Projects installed before that have them in their
+    answers: without this, their next update would empty both lists. #}
 {%- macro toml_commands(items) -%}
 [{% for item in items %}{% if item is mapping %}{ name = {{ (item.name or item.run) | to_json(ensure_ascii=False) }}, run = {{ item.run | to_json(ensure_ascii=False) }} }{% else %}{{ item | to_json(ensure_ascii=False) }}{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}]
 {%- endmacro %}
 [commands]
+# /start-project finds the ones of your project, e.g. install = ["npm ci"], verify = ["npm test", "npm run build"].
 # Run from the repository root with bash. A string, or { name = "...", run = "..." }.
-install = {{ toml_commands(install_commands) }}   # in every new worktree and in CI
-verify = {{ toml_commands(verify_commands) }}     # pre-commit, agents and CI
+install = {{ toml_commands(install_commands | default([])) }}   # in every new worktree and in CI
+verify = {{ toml_commands(verify_commands | default([])) }}     # pre-commit, agents and CI
 
 # Extra rules for shell commands: Python regexes matched against each simple command.
 # forbidden = blocked; ask = needs a human. Built-in rules (protected branches, force

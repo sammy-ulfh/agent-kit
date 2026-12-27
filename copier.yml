@@ -21,10 +21,9 @@ _skip_if_exists:
 _tasks:
   - command: "bash scripts/agent-setup.sh"
 _message_after_copy: |
-  agent-kit installed. Next:
-    1. Edit .agent-kit/config.toml (commands, statuses, labels) and AGENTS.project.md.
-    2. scripts/agent-setup.sh && scripts/agent-doctor.sh
-    3. Commit, then in Claude Code: /mcp (log in to Linear) and /setup-check.
+  agent-kit installed. Next, on this same branch and before you commit:
+    1. Open Claude Code here (`claude`) and run /start-project.
+    2. Continue with the step "Merge the installation" of SETUP.md.
 
 project_name:
   type: str
@@ -45,23 +44,3 @@ codex_antigravity:
   type: bool
   default: false
   help: Also install the files for Codex and Antigravity? (not verified with either)
-
-install_commands:
-  type: yaml
-  multiline: true
-  default: "[]"
-  help: 'Commands that install dependencies (YAML list), e.g. ["npm ci"] or ["uv sync"]'
-  validator: >-
-    {% if install_commands is string or install_commands is mapping or install_commands is not iterable %}Write a YAML list, e.g. ["npm test"]
-    {%- else %}{% for c in install_commands if not (c is string and c.strip()) and not (c is mapping and c.run is string and c.run.strip()) %}
-    Not a command: {{ c }}. Use a string or {name: ..., run: ...}. {% endfor %}{% endif %}
-
-verify_commands:
-  type: yaml
-  multiline: true
-  default: "[]"
-  help: 'Commands that must pass before delivering (YAML list), e.g. ["npm test", "npm run build"]'
-  validator: >-
-    {% if verify_commands is string or verify_commands is mapping or verify_commands is not iterable %}Write a YAML list, e.g. ["npm test"]
-    {%- else %}{% for c in verify_commands if not (c is string and c.strip()) and not (c is mapping and c.run is string and c.run.strip()) %}
-    Not a command: {{ c }}. Use a string or {name: ..., run: ...}. {% endfor %}{% endif %}
