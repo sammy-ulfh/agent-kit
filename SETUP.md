@@ -45,6 +45,7 @@ Text between `<` and `>` is for you to replace, including the `<` and `>`.
 |---|---|---|
 | `<your-user>` | Your GitHub user or organization | `ana-dev` |
 | `<your-project>` | The name of your repo and its folder | `my-shop` |
+| `<branch>` | The name of the branch, as the PR shows it | `feature/abc-2-email-login` |
 | `<id-in-lowercase>` | The ID of the issue, in a **branch** name | `abc-1` |
 | `<ID-IN-CAPITALS>` | The same ID, in a **commit** or a **PR** | `ABC-1` |
 
@@ -535,7 +536,7 @@ installation and the updates of the kit.
    | Project name | Any name you like. It only appears in the kit's files | `My Shop` |
    | Linear team key | The key of 2.1, in capitals. This is the only place where you write it | `ABC` |
    | Linear project | The **exact** name of 2.2, because the agent searches with it: the title in the **Projects** page of your team. The installer proposes your first answer: press Enter if they are the same | `My Shop` |
-   | Codex and Antigravity? | Files for two other agents. **Not tested with either** | `No` |
+   | Codex and Antigravity? | **`No`, if you work with Claude Code.** They are files for two other agents, not tested with either, and [you can add them later](#update-the-kit-later) | `No` |
 
 3. If Copier asks to overwrite one of your files, say **no** to keep yours. In files such as `AGENTS.md` or
    `.gitignore`, the kit only adds its part and keeps the rest.
@@ -579,6 +580,10 @@ If you skip this step, the setup stays as *pending*: agents propose `/start-proj
 - how to install and test the project;
 - a file with your notes or plan, without passwords or personal data. Give its path in the conversation. Keep it outside
   the repo if you do not want to commit it.
+
+**Language:** the agent talks to you in the language that you write in, and stores everything in English: documents,
+commits, PRs and issues. If it uses another one, write `Speak to me in <language>`. Tell it also which language the texts
+of your application use: that is a different thing, and 6.4 asks for it.
 
 1. In the folder of your project, on the same branch as step 5, run `claude`.
 2. If it asks whether you **trust the folder**, say yes. Until you do, it ignores the permissions that the kit gives to
@@ -760,6 +765,8 @@ you push.
    ```bash
    git switch develop && git pull
    ```
+3. GitHub now shows **Delete branch**. It is safe here, because `develop` already has the work. To delete the one on your
+   computer too: `git branch -d chore/<id-in-lowercase>-install-agent-kit`. **Never delete `develop` or `main`.**
 
 **You should see:** `ls scripts` shows the `agent-*.sh` files.
 
@@ -976,6 +983,9 @@ comments from the owner of the repo and people who can write in it.
    git switch develop && git pull
    git worktree remove ../<your-project>-ABC-2
    ```
+4. On GitHub, you can click **Delete branch**: it is safe for the branch of an issue that is merged. Then delete the one on
+   your computer, with the name that the PR shows: `git branch -d <branch>`. If you merged with squash, Git says that it is
+   `not fully merged`: check that the PR is merged, and use `-D`. **Never delete `develop` or `main`.**
 
 **You should see:** the issue in `Done`, and your folder without the worktree next to it.
 
@@ -1055,6 +1065,8 @@ Good to know:
   `/start-project` existed is not marked as pending.
 - To change an old answer, edit `.agent-kit/config.toml` and run `scripts/agent-setup.sh`. Never edit
   `.copier-answers.yml`.
+- To add the files for Codex and Antigravity later, run `scripts/agent-update.sh` as above and answer `Yes` to that
+  question.
 - If you deleted a file of the kit, it stays deleted. The exceptions are the PR template and
   `AGENTS.project.md`, which come back.
 

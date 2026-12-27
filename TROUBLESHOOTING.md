@@ -14,7 +14,7 @@ Find the message that you see. The steps are in [SETUP.md](SETUP.md), and the li
 | The PR is open or merged, but the issue did not move | Linear cannot see the repo, or the automations are different | In the installation PR, stop there: do not merge until it works. Check [4.1](SETUP.md#41-give-linear-access-to-your-repo) and [4.3](SETUP.md#43-set-the-automations). The PR must have the issue ID in its title. Then close the PR and open it again. If the PR is already merged, move the issue by hand, or ask the agent: it checks first that the PR is merged |
 | The check `agent-verify` never starts | GitHub Actions is off in that repo | In the repo, open **Settings → Actions → General** and allow the actions |
 | `agent-verify` is not in the list of status checks | It did not pass in this repo in the last seven days | Finish [step 7](SETUP.md#7-merge-the-installation-into-develop), and come back |
-| `/mcp` does not show `linear` | Claude Code is open in another folder, you did not accept the server, or the kit is not in this branch | Run `git switch develop && git pull`, open `claude` in the project folder and accept the server |
+| `/mcp` does not show `linear` | Claude Code is open in another folder, you did not accept the server, or the kit is not in this branch | Go to the branch that has the kit: before the merge of step 7, the installation branch, and after it, `develop` (`git switch develop && git pull`). Open `claude` in the project folder and accept the server |
 | `/setup-check` shows several Linear servers, or not the one of the project | Your Claude account (`claude.ai Linear`) or a plugin also has a connection to Linear, maybe with more teams or another account | In `/mcp`, choose each of the others and disable it: this is only for this project. Keep `linear` |
 | `/start-project` or the agent says that the installation issue does not exist | It was not created, or the ID in the branch name is another one | Create it yourself ([2.6](SETUP.md#26-create-the-issue-for-the-installation)) and correct the branch, with the ID in lowercase: `git branch -m chore/<id-in-lowercase>-install-agent-kit` |
 | Creating the ruleset with the command gives an error 403 | Your plan does not include rulesets for this repo, or you are not an administrator | See [step 8](SETUP.md#8-protect-main-and-develop-on-github) |
@@ -95,6 +95,7 @@ Ruff: `extend-exclude = [".agent-kit"]`.
 | `Verification passed ... but these scanners were NOT RUN` | They are not installed on this computer | It is enough to push: GitHub runs them. To see their findings before, do [7.2](SETUP.md#72-optional-install-the-security-scanners) |
 | `Limit reached: stop, comment on the issue` | The checks failed three times on that branch | Read the comment, help the agent or correct the issue |
 | GitHub does not let you choose **Approve** or **Request changes** | The PR has your own login | Choose **Comment**, submit the review, and write `/address-review <ID>` |
+| `git branch -d` says `not fully merged` | You merged the PR with squash, or it is not merged yet | Look at the PR. If it is merged, use `git branch -D <branch>`. Never with `develop` or `main` |
 | `/address-review` finds no comments | You wrote them but did not submit the review | On the PR, submit the review with **Comment** |
 
 ## In the doctor

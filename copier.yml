@@ -22,6 +22,8 @@ _tasks:
   - command: "bash scripts/agent-setup.sh"
 _message_after_copy: |
   agent-kit installed. Next, on this same branch and before you commit:
+    (Only if you use other names in Linear: first write them in .agent-kit/config.toml and run
+    scripts/agent-setup.sh, as step 5.2 of the guide says.)
     1. Open Claude Code in this folder: `claude`. Trust the folder, and accept the `linear` server.
     2. In that session, connect it to Linear: write /mcp, choose `linear`, log in, and choose only the
        team of this project.
@@ -53,4 +55,4 @@ linear_project:
 codex_antigravity:
   type: bool
   default: false
-  help: Also add files for two other agents, Codex and Antigravity? Say no if you only use Claude Code (they were not tested)
+  help: Also add files for two other agents, Codex and Antigravity? Say no if you work with Claude Code. You can add them later. They were not tested

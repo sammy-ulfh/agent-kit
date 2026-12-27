@@ -44,6 +44,9 @@ You write the commands in Claude Code:
 | `/next-issue` | It takes the next ready issue, or the one that you name, checks that it is still valid, and works on it until there is a PR | **Every day**, once per issue |
 | `/address-review ABC-42` | It corrects or answers each comment of your review. `ABC-42` is the ID of the issue | **When you ask for changes** in a PR |
 
+**Language.** The agent talks to you in the language that you write in, or in the one that you ask for (`Speak to me in
+<language>`), and stores everything in English. The texts of your application can use another one: tell `/start-project`.
+
 **Not everything is a skill.** These commands are *skills*: texts that tell the agent how to work. An agent can misread a
 text, so other parts enforce the rules: the guard, the Git hooks and the check on GitHub. See
 [What really protects you](#what-really-protects-you).
@@ -127,7 +130,17 @@ they work the same with any of them, and also when you write the code.
 | **Claude Code** | Everything | — |
 | **Codex** (optional files, not tested) | `AGENTS.md`, the skills, the Linear connection and the guard | The independent reviewer and the list of allowed commands. The guard cannot ask you: what it would ask, it blocks |
 | **Antigravity** (optional files, not tested) | `AGENTS.md`, the skills, the Linear connection, and the guard for commands and files | The same reviewer and list. The guard does not check what it does in Linear |
+| **GitHub Copilot in VS Code, or its CLI** (not tested) | `AGENTS.md` and the skills. Both can read the Linear connection of `.mcp.json` | The independent reviewer and the list of allowed commands. They can read hooks in the format of Claude Code, but **the guard was not tested there**: do not count on it |
+| **GitHub Copilot cloud agent** (not tested) | `AGENTS.md` and the skills. It works on GitHub's servers, on a PR | The same, and the guard: it only runs hooks from `.github/hooks/`, which the kit does not have. Also Linear: it does not accept this type of login |
 | **Another agent** | `AGENTS.md`, if it reads that file. It can also read the skills as normal text | The guard, the reviewer, the commands and the Linear connection: nothing stops an action before it runs |
+
+For Copilot, this comes from its official docs, read on 2026-12-27:
+[instructions](https://docs.github.com/en/copilot/reference/custom-instructions-support),
+[skills](https://docs.github.com/en/copilot/concepts/agents/about-agent-skills),
+[hooks](https://docs.github.com/en/copilot/reference/hooks-reference), Linear connection in
+[VS Code](https://code.visualstudio.com/docs/agents/reference/mcp-configuration), the
+[CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-mcp-servers) and the
+[cloud agent](https://docs.github.com/en/copilot/how-tos/use-copilot-agents/cloud-agent/extend-cloud-agent-with-mcp).
 
 ## What it does not do
 
@@ -142,7 +155,7 @@ they work the same with any of them, and also when you write the code.
 - The current version was tested with a real agent in small temporary projects, but with a simulated Linear,
   GitHub and user. It has not run with the real services from start to finish.
 - It was only run on Linux. macOS is prepared but not tested.
-- The optional files for Codex and Antigravity were not tested with either.
+- The optional files for Codex and Antigravity were not tested with either, and the kit was not tested with GitHub Copilot.
 
 The details are in [MAINTAINING.md](MAINTAINING.md#not-verified).
 
