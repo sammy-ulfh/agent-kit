@@ -5,6 +5,7 @@ Checks git and its version, the remote branches and their protection on GitHub, 
 configured commands need, the scanners, the config, the git hooks, the Claude Code version
 and whether scripts/agent-setup.sh has anything left to apply.
 Changes nothing (it only reads; it contacts the git remote and the GitHub API).
+What a later step of the setup solves is listed apart, and does not count as a problem.
 Exit 1 when something must be fixed. What it cannot check is reported as a warning.
 """
 from __future__ import annotations
@@ -24,7 +25,16 @@ import scanners  # noqa: E402
 # Older versions ignore `"onFailure": "block"`: a guard that times out would let the action through.
 MIN_CLAUDE = (2, 1, 295)
 MIN_GIT = (2, 36)  # `git log --remerge-diff`, which the Gitleaks scan needs
-CI_CHECK = "agent-verify"  # the job name in .github/workflows/agent-verify.yml
+# The rules that GitHub must have on both branches: type in the API, level when it is missing, name on the page.
+RULES = (("pull_request", "fail", "Require a pull request before merging"),
+         ("required_status_checks", "fail", "Require status checks to pass"),
+         ("non_fast_forward", "warn", "Block force pushes"),
+         ("deletion", "warn", "Restrict deletions"))
+PACKAGE_MANAGERS = {
+    "JavaScript": {"package-lock.json": "npm", "npm-shrinkwrap.json": "npm", "pnpm-lock.yaml": "pnpm",
+                   "yarn.lock": "yarn", "bun.lock": "bun", "bun.lockb": "bun"},
+    "Python": {"uv.lock": "uv", "poetry.lock": "poetry", "Pipfile.lock": "pipenv"},
+}
 
 results: list[tuple[str, str]] = []
 
@@ -71,68 +81,133 @@ def check_claude(root: Path) -> None:
         report("ok", f"Claude Code {version[0]} (>= {needed})")
 
 
-def check_scanners(cfg: dict) -> None:
+def check_scanners(cfg: dict, installing: bool) -> None:
     for name in cfg["scanners"]["required"] + cfg["scanners"]["advisory"]:
         if scanners.executable(name).exists():
             report("ok", f"scanner {name} is installed")
         else:
-            report("warn", f"scanner {name} is not installed here, only CI will run it. "
-                           f"To install it: `{scanners.INSTALL_COMMAND}`")
+            report("later" if installing else "warn", f"scanner {name} is not installed here, only CI will run it. "
+                   f"To install it: `{scanners.INSTALL_COMMAND}`" + (" (step 7.2, optional)" if installing else ""))
 
 
-def can_bypass(root: Path, ruleset_id: int) -> bool | None:
-    """Can the login that agents share with you skip this ruleset? None: GitHub does not say."""
-    answer = run(["gh", "api", f"repos/{{owner}}/{{repo}}/rulesets/{ruleset_id}"], root)
-    bypass = json.loads(answer.stdout).get("current_user_can_bypass") if answer.returncode == 0 else None
-    return None if bypass is None else bypass != "never"
+def check_branch(cfg: dict, branch: str) -> None:
+    """The team key is in the branch name: with another one, the guard refuses the push and the PR."""
+    if kitconfig.is_protected_branch(cfg, branch) or kitconfig.branch_regex(cfg).match(branch):
+        report("ok", f"current branch: {branch}")
+        return
+    key = cfg["linear"]["team_key"]
+    renamed = re.sub(r"^([a-z0-9]+)/[a-z0-9]+-([1-9]\d*-)", rf"\1/{key.lower()}-\2", branch)
+    if not kitconfig.branch_regex(cfg).match(renamed):
+        renamed = f"<type>/{key.lower()}-<number>-<words>"
+    report("warn", f"the current branch `{branch}` does not have the form of an issue of the team {key}. "
+                   f"To rename it: `git branch -m {renamed}`")
 
 
-def check_protection(root: Path, branch: str) -> None:
-    """Does GitHub itself require a pull request and the CI check on this branch, also for you?"""
+def check_lockfiles(root: Path) -> None:
+    """Two package managers in one folder: each one installs different versions."""
+    files = run(["git", "ls-files", "--cached", "--others", "--exclude-standard"], root).stdout.splitlines()
+    for language, managers in PACKAGE_MANAGERS.items():
+        found: dict[Path, dict[str, str]] = {}
+        for file in map(Path, files):
+            if file.name in managers and (root / file).exists():
+                found.setdefault(file.parent, {})[managers[file.name]] = file.name
+        for folder, locks in sorted(found.items()):
+            if len(locks) > 1:
+                place = "the root folder" if folder == Path(".") else f"`{folder}/`"
+                report("warn", f"{place} has lockfiles of {len(locks)} {language} package managers "
+                               f"({', '.join(sorted(locks.values()))}): decide which one the project uses. A person "
+                               "deletes the others")
+
+
+# --------------------------------------------------------------------------- GitHub
+
+def github(root: Path, path: str) -> tuple[object, str]:
+    """(answer, "") or (None, why there is none)"""
+    answer = run(["gh", "api", f"repos/{{owner}}/{{repo}}/{path}"], root)
+    if answer.returncode != 0:
+        return None, (answer.stderr.strip() or answer.stdout.strip() or "no answer")[:200]
+    return json.loads(answer.stdout), ""
+
+
+def classic_rules(data: dict) -> dict[str, set[str]]:
+    """The rules of a classic branch protection, with the same names as in a ruleset."""
+    checks = data.get("required_status_checks") or {}
+    present = {
+        "pull_request": "required_pull_request_reviews" in data,
+        "required_status_checks": bool(checks),
+        "non_fast_forward": not data.get("allow_force_pushes", {}).get("enabled"),
+        "deletion": not data.get("allow_deletions", {}).get("enabled"),
+    }
+    return {rule: set(checks.get("contexts", [])) for rule, is_there in present.items() if is_there}
+
+
+def why_missing(label: str, active: list[dict], rulesets: list[dict]) -> str:
+    """Somebody made a ruleset, but the branch does not have this rule."""
+    here = {rule["ruleset_id"] for rule in active}
+    names = {"here": [], "elsewhere": [], "off": []}
+    for ruleset in rulesets:
+        place = "here" if ruleset["id"] in here else "elsewhere" if ruleset["enforcement"] == "active" else "off"
+        names[place].append(f"`{ruleset['name']}`" + (f" ({ruleset['enforcement']})" if place == "off" else ""))
+    if names["here"]:
+        return f"\"{label}\" is off in the ruleset {', '.join(names['here'])}: turn it on"
+    if names["elsewhere"]:
+        return (f"the ruleset {', '.join(names['elsewhere'])} is active but has no rule for this branch: add it in "
+                "\"Target branches\"")
+    return f"the ruleset {', '.join(names['off'])} is not enforced: set \"Enforcement status\" to Active"
+
+
+def check_protection(root: Path, branch: str, check: str, installing: bool) -> None:
+    """Does GitHub itself enforce each rule on this branch, also for the login that agents share with you?"""
     ref = quote(branch, safe="")
     unknown = f"could NOT check the protection of `{branch}` on GitHub, so do not assume it exists: "
-    rules = run(["gh", "api", f"repos/{{owner}}/{{repo}}/rules/branches/{ref}?per_page=100"], root)
-    if rules.returncode != 0:
-        report("warn", unknown + (rules.stderr.strip() or "no answer")[:200])
+    active, error = github(root, f"rules/branches/{ref}?per_page=100")
+    rulesets, list_error = github(root, "rulesets?per_page=100&targets=branch")
+    if active is None or rulesets is None:
+        report("warn", unknown + (error or list_error))
         return
-    needs_pr, checks, bypassed = False, set(), False
-    for rule in json.loads(rules.stdout):
-        if rule["type"] not in ("pull_request", "required_status_checks"):
-            continue
-        bypass = can_bypass(root, rule["ruleset_id"])
-        if bypass is None:
-            report("warn", unknown + f"it does not say who can bypass the ruleset {rule['ruleset_id']}")
-            return
-        if bypass:
-            bypassed = True
-        elif rule["type"] == "pull_request":
-            needs_pr = True
+    data, error = github(root, f"branches/{ref}/protection")
+    classic = classic_rules(data) if data else {}
+    classic_unreadable = "" if data or "Branch not protected" in error else error
+    strict = bool(data) and data.get("enforce_admins", {}).get("enabled", False)
+    if not active and not classic:
+        if classic_unreadable:
+            report("warn", unknown + f"no ruleset covers it, and its classic protection is not readable ({error})")
+        elif rulesets:
+            report("fail", f"`{branch}` has no rules: {why_missing('', active, rulesets)}")
         else:
-            checks |= {c["context"] for c in rule["parameters"]["required_status_checks"]}
-    if not needs_pr or CI_CHECK not in checks:  # maybe it uses classic branch protection
-        classic = run(["gh", "api", f"repos/{{owner}}/{{repo}}/branches/{ref}/protection"], root)
-        if classic.returncode == 0:
-            data = json.loads(classic.stdout)
-            if data.get("enforce_admins", {}).get("enabled"):
-                needs_pr = needs_pr or "required_pull_request_reviews" in data
-                checks |= set(data.get("required_status_checks", {}).get("contexts", []))
-            else:
-                bypassed = True
-        elif "Branch not protected" not in classic.stderr + classic.stdout:
-            report("warn", unknown + "its rulesets are not enough and its classic protection is not readable "
-                                     f"({classic.stderr.strip()[:120]})")
-            return
-    missing = [what for what, present in (("a pull request", needs_pr),
-                                          (f"the `{CI_CHECK}` check", CI_CHECK in checks)) if not present]
-    if missing and bypassed:
-        report("fail", f"`{branch}` has protection on GitHub, but your login can bypass it, and so can an agent that "
-                       "uses it: remove yourself from the bypass list, or turn on \"Do not allow bypassing the "
-                       "above settings\" in classic protection")
-    elif missing:
-        report("fail", f"GitHub does not require {' or '.join(missing)} on `{branch}`: "
-                       "without it nothing enforces the verification (docs/agent-process.md, GitHub setup)")
-    else:
-        report("ok", f"GitHub requires a pull request and the `{CI_CHECK}` check on `{branch}`, also from you")
+            report("later" if installing else "fail",
+                   f"GitHub shows no ruleset for `{branch}`. Either it was not saved, or your plan does not include "
+                   "rulesets for this repository: look at Settings → Rules → Rulesets"
+                   + (" (step 8 of SETUP.md, after the first check has run)" if installing else ""))
+        return
+
+    details = {i: github(root, f"rulesets/{i}")[0] or {} for i in sorted({rule["ruleset_id"] for rule in active})}
+    for kind, level, label in RULES:
+        rules = [rule for rule in active if rule["type"] == kind]
+        contexts = {c["context"] for rule in rules
+                    for c in rule.get("parameters", {}).get("required_status_checks", [])} | classic.get(kind, set())
+        bypass = {details[rule["ruleset_id"]].get("current_user_can_bypass") for rule in rules}
+        if kind == "required_status_checks" and contexts and check not in contexts:
+            report(level, f"`{branch}` requires {', '.join(f'`{c}`' for c in sorted(contexts))}, but the job is called "
+                          f"`{check}`: GitHub would wait for a check that never comes. Require `{check}`")
+        elif "never" in bypass or (kind in classic and strict):
+            report("ok", f"`{branch}`: \"{label}\" is on, also for you")
+        elif None in bypass:
+            report("warn", unknown + f"it does not say who can bypass \"{label}\"")
+        elif bypass or kind in classic:
+            report("fail", f"`{branch}`: \"{label}\" is on, but your login can bypass it, and so can an agent that uses "
+                           "it: " + ("empty the \"Bypass list\" of the ruleset" if bypass else
+                                     "turn on \"Do not allow bypassing the above settings\" in classic protection"))
+        else:
+            reason = why_missing(label, active, rulesets) if rulesets else f"\"{label}\" is off in classic protection"
+            report(level, f"`{branch}`: {reason}")
+    for ruleset in details.values():
+        if ruleset.get("bypass_actors") and ruleset.get("current_user_can_bypass") == "never":
+            report("warn", f"`{branch}`: the \"Bypass list\" of the ruleset `{ruleset['name']}` is not empty, so somebody "
+                           "else can skip its rules")
+    if active and classic:
+        report("warn", f"`{branch}` also has a classic protection rule. Both apply, and the strictest one wins: delete "
+                       "the classic one (Settings → Branches), so that there is only one place to look")
 
 
 def main() -> int:
@@ -153,6 +228,10 @@ def main() -> int:
         report("fail", f"config: {exc}")
         return finish()
     br = cfg["branches"]
+    rules = root / "AGENTS.project.md"
+    pending = rules.exists() and "Project setup: pending" in rules.read_text(encoding="utf-8").replace("**", "")
+    # Until the kit is in the base branch, the steps of SETUP.md that come after the merge are not done yet.
+    installing = run(["git", "cat-file", "-e", f"{br['remote']}/{br['base']}:{kitconfig.CONFIG_REL}"], root).returncode != 0
 
     # Tools
     check_git(root)
@@ -168,7 +247,11 @@ def main() -> int:
         report("ok" if auth.returncode == 0 else "fail",
                "gh is authenticated" if auth.returncode == 0 else "gh is not authenticated: run `gh auth login`")
     if not cfg["commands"]["verify"]:
-        report("fail", "no [commands].verify configured: agents cannot deliver anything")
+        report("later" if pending else "fail", "no [commands].verify configured: agents cannot deliver anything"
+               + (". /start-project finds the commands (step 6 of SETUP.md)" if pending else ""))
+    if pending:
+        report("later", "AGENTS.project.md says that the project setup is pending: run /start-project (step 6 of SETUP.md)")
+    check_lockfiles(root)
 
     # Remote and branches
     remote = br["remote"]
@@ -183,10 +266,10 @@ def main() -> int:
         for b in (br["base"], br["production"]):
             report("ok" if b in names else "fail",
                    f"branch `{b}` {'exists' if b in names else 'is missing'} on `{remote}`")
-            check_protection(root, b)
+            check_protection(root, b, kitconfig.ci_check_name(root), installing)
     branch = run(["git", "symbolic-ref", "--short", "-q", "HEAD"], root).stdout.strip()
     if branch:
-        report("ok", f"current branch: {branch}")
+        check_branch(cfg, branch)
 
     # Git hooks
     hooks_path = run(["git", "config", "--get", "core.hooksPath"], root).stdout.strip()
@@ -209,14 +292,19 @@ def main() -> int:
         detail = "; ".join(line.strip() for line in setup.stdout.splitlines()[1:] if line.strip())
         report("fail", f"scripts/agent-setup.sh has pending changes: {detail[:400]}")
     check_claude(root)
-    check_scanners(cfg)
+    check_scanners(cfg, installing)
     return finish()
 
 
 def finish() -> int:
     icons = {"ok": "✓", "warn": "!", "fail": "✗"}
     for level, msg in results:
-        print(f"{icons[level]} {msg}")
+        if level != "later":
+            print(f"{icons[level]} {msg}")
+    expected = [msg for level, msg in results if level == "later"]
+    if expected:
+        print("\nExpected at this point of the setup, a later step solves it:")
+        print("\n".join(f"… {msg}" for msg in expected))
     fails = sum(1 for level, _ in results if level == "fail")
     warnings = sum(1 for level, _ in results if level == "warn")
     print(f"\n{f'{fails} problem(s) to fix' if fails else 'OK'}, {warnings} warning(s)."

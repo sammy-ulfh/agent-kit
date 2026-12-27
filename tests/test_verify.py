@@ -53,6 +53,15 @@ class StampTests(RepoCase):
             self.assertIn(f"attempt {n} of 3", out)
         self.assertIn("needs-human", out)
 
+    def test_a_pass_says_which_scanners_did_not_run(self):
+        """No scanner is installed in the tests."""
+        out = self.repo.verify(self.wt, "--report", str(self.repo.tmp / "report.md")).stdout.splitlines()[-1]
+        report = (self.repo.tmp / "report.md").read_text().splitlines()[0]
+        for text in (out, report):
+            self.assertRegex(text, r"NOT RUN.*gitleaks, osv-scanner, zizmor, semgrep")
+            self.assertNotRegex(text, r"(?i)passed\W*$")
+        self.assertIn("scanners do not run", self.repo.verify(self.wt, "--pre-commit").stdout.splitlines()[-1])
+
     def test_dirty_tree_is_refused(self):
         (self.wt / "new.txt").write_text("x")
         out = self.repo.verify(self.wt)

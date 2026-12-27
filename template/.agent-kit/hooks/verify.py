@@ -90,6 +90,12 @@ def write_report(path: Path, root: Path, results: list[dict], verdict: str) -> N
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+def not_run(results: list[dict]) -> str:
+    """The end of the verdict: a pass must not hide that a scanner gave no result."""
+    names = [r["name"] for r in results if r["status"].startswith(("NOT RUN", "BROKEN"))]
+    return f", but these scanners were NOT RUN or gave no result: {', '.join(names)}" if names else ""
+
+
 def attempts_file(root: Path) -> Path | None:
     common = git(root, "rev-parse", "--path-format=absolute", "--git-common-dir")
     branch = git(root, "symbolic-ref", "--short", "-q", "HEAD")
@@ -166,9 +172,10 @@ def main() -> int:
     passed = all(r["ok"] for r in results)
 
     if args.pre_commit or args.ci:
-        print("✓ Verification passed." if passed else "✗ Verification failed.")
+        scope = " of the project's commands (the scanners do not run before a commit)" if args.pre_commit else ""
+        print(f"✓ Verification passed{scope}{not_run(results)}" if passed else "✗ Verification failed.")
         if args.report:
-            write_report(args.report, root, results, "PASSED" if passed else "FAILED")
+            write_report(args.report, root, results, f"PASSED{not_run(results)}" if passed else "FAILED")
         return 0 if passed else 1
 
     counter = attempts_file(root)
@@ -201,9 +208,9 @@ def main() -> int:
         return 1
     stamp.parent.mkdir(parents=True, exist_ok=True)
     stamp.write_text(time.strftime("%Y-%m-%dT%H:%M:%S") + "\n")
-    print(f"✓ Verification passed on {stamp.name[:12]} with a clean tree: ready to push and open the PR.")
+    print(f"✓ Verification passed on {stamp.name[:12]} with a clean tree, ready to push and open the PR{not_run(results)}")
     if args.report:
-        write_report(args.report, root, results, "PASSED")
+        write_report(args.report, root, results, f"PASSED{not_run(results)}")
     return 0
 
 

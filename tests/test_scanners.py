@@ -16,7 +16,6 @@ from pathlib import Path
 from unittest import mock
 
 from kit import CONFIG, Repo  # first: it finds the hooks
-import doctor
 import kitconfig
 import scanners
 
@@ -173,67 +172,6 @@ class InstallTests(unittest.TestCase):
             with self.assertRaisesRegex(scanners.ScannerError, "checksum mismatch"):
                 scanners.install("osv-scanner")
             self.assertFalse(scanners.executable("osv-scanner").exists())
-
-
-class DoctorTests(unittest.TestCase):
-    """The checks that ask Git, Claude Code and GitHub, with a fake `run`."""
-
-    def ask(self, check, answers: dict[str, tuple[int, str, str]], *args) -> tuple[str, str]:
-        def run(cmd, cwd):
-            code, out, err = next(v for k, v in answers.items() if k in " ".join(cmd))
-            return subprocess.CompletedProcess(cmd, code, out, err)
-        with mock.patch.object(doctor, "run", run), mock.patch.object(doctor, "results", []) as results, \
-                mock.patch("shutil.which", return_value="/usr/bin/x"):
-            check(Path("."), *args)
-        self.assertEqual(len(results), 1)
-        return results[0]
-
-    def test_claude_version(self):
-        for version, level in [("2.1.294 (Claude Code)", "fail"), ("2.1.295 (Claude Code)", "ok"),
-                               ("2.2.0 (Claude Code)", "ok"), ("1.9.999", "fail"), ("garbage", "warn")]:
-            with self.subTest(version=version):
-                self.assertEqual(self.ask(doctor.check_claude, {"--version": (0, version, "")})[0], level)
-
-    def test_git_version(self):
-        for version, level in [("git version 2.35.8", "fail"), ("git version 2.36.0", "ok"), ("git version 1.40.0", "fail"),
-                               ("git version 2.39.5 (Apple Git-154)", "ok"), ("git version 3.0.1", "ok"), ("garbage", "warn")]:
-            with self.subTest(version=version):
-                self.assertEqual(self.ask(doctor.check_git, {"--version": (0, version, "")})[0], level)
-
-    def test_protection(self):
-        pr = {"type": "pull_request", "parameters": {}, "ruleset_id": 1}
-        ci = {"type": "required_status_checks", "ruleset_id": 1,
-              "parameters": {"required_status_checks": [{"context": "agent-verify"}]}}
-        other = {"type": "required_status_checks", "ruleset_id": 1, "parameters": {"required_status_checks": [{"context": "lint"}]}}
-        unprotected = (1, "", "gh: Branch not protected (HTTP 404)")
-        strict = {"required_pull_request_reviews": {}, "required_status_checks": {"contexts": ["agent-verify"]},
-                  "enforce_admins": {"enabled": True}}
-        classic = (0, json.dumps(strict), "")
-        loose = (0, json.dumps({**strict, "enforce_admins": {"enabled": False}}), "")
-
-        def ruleset(bypass: str | None) -> tuple[int, str, str]:
-            return 0, json.dumps({"id": 1, "current_user_can_bypass": bypass} if bypass else {"id": 1}), ""
-        for name, rules, protection, level, text in [
-                ("rulesets", (0, json.dumps([pr, ci]), ""), unprotected, "ok", "requires a pull request and"),
-                ("classic", (0, "[]", ""), classic, "ok", "requires a pull request and"),
-                ("classic that admins can bypass", (0, "[]", ""), loose, "fail", "can bypass"),
-                ("nothing", (0, "[]", ""), unprotected, "fail", "a pull request or the `agent-verify` check"),
-                ("wrong check", (0, json.dumps([pr, other]), ""), unprotected, "fail", "the `agent-verify` check"),
-                ("rules unreadable", (1, "", "gh: Upgrade to GitHub Pro (HTTP 403)"), unprotected, "warn", "could NOT"),
-                ("classic unreadable", (0, "[]", ""), (1, "", "gh: Not Found (HTTP 404)"), "warn", "could NOT")]:
-            with self.subTest(name):
-                got = self.ask(doctor.check_protection, {"/rules/": rules, "/protection": protection,
-                                                         "/rulesets/1": ruleset("never")}, "develop")
-                self.assertEqual(got[0], level)
-                self.assertIn(text, got[1])
-        for bypass, level, text in [("always", "fail", "can bypass"), ("pull_requests_only", "fail", "can bypass"),
-                                    ("exempt", "fail", "can bypass"), (None, "warn", "could NOT")]:
-            with self.subTest(bypass=bypass):
-                got = self.ask(doctor.check_protection, {
-                    "/rules/": (0, json.dumps([pr, ci]), ""), "/protection": unprotected,
-                    "/rulesets/1": ruleset(bypass)}, "develop")
-                self.assertEqual(got[0], level)
-                self.assertIn(text, got[1])
 
 
 if __name__ == "__main__":

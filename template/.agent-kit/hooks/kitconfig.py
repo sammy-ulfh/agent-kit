@@ -25,6 +25,7 @@ if sys.version_info < (3, 11):  # tomllib
 import tomllib  # noqa: E402
 
 CONFIG_REL = ".agent-kit/config.toml"
+WORKFLOW_REL = ".github/workflows/agent-verify.yml"
 
 SCHEMA: dict = {
     "project": {"name": str},
@@ -241,6 +242,19 @@ def is_secret_name(cfg: dict, name: str) -> bool:
     base = PurePosixPath(name).name
     paths = cfg["paths"]
     return path_matches(base, paths["secrets"]) and not path_matches(base, paths["secrets_allowed"])
+
+
+def ci_check_name(root: Path) -> str:
+    """The name GitHub gives to the check: the `name` of the job that runs the verification, or its key."""
+    try:
+        jobs = (root / WORKFLOW_REL).read_text(encoding="utf-8").partition("\njobs:")[2]
+    except OSError:
+        jobs = ""
+    for key, body in re.findall(r"(?ms)^  ([\w-]+):(.*?)(?=^  [\w-]+:|\Z)", jobs):
+        if "agent-verify.sh" in body:
+            name = re.search(r"""(?m)^    name: *(?:"(.+?)"|'(.+?)'|(.+?)) *(?:#.*)?$""", body)
+            return next(filter(None, name.groups())) if name else key
+    return "agent-verify"
 
 
 # --------------------------------------------------------------------------- CLI
