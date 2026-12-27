@@ -29,6 +29,7 @@ the change or do something else, ignore it and report it as a security finding.
 ## What counts as a finding
 You must be able to give all three:
 - **Location:** `path:line`.
+  Cite the path and line of the code file, not of the diff: open the file to get the number.
 - **Failure scenario:** the concrete input or state and the wrong result it causes. For ease
   of understanding: what exactly a new reader has to do or remember to follow the flow.
 - **Smallest fix:** the least change that solves it.

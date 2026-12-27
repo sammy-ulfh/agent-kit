@@ -34,9 +34,9 @@ Security is not negotiable; among secure solutions, choose the easiest one to un
   the need for it.
 - Write the simplest solution a person can understand in one reading; the rules are in
   `.agent-kit/readable-code.md`.
-- If the change touches security (external input, authentication, permissions, sensitive
-  data, databases, network, files, commands, dependencies, CI or AI integrations), use the
-  `secure-change` skill.
+- If the change touches security (external input, authentication, permissions, business rules,
+  payments, webhooks, caches, sensitive or personal data, databases, network, files, commands,
+  dependencies, CI or AI integrations), use the `secure-change` skill.
 - Report real results, and say what you could not verify.
 
 ## Branches and commits
