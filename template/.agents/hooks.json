@@ -1,0 +1,17 @@
+{
+  "agent-kit-guard": {
+    "enabled": true,
+    "PreToolUse": [
+      {
+        "matcher": "run_command|write_to_file|replace_file_content|multi_replace_file_content|view_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$(git rev-parse --show-toplevel)/.agent-kit/hooks/pre_tool_guard.py\" --agent antigravity || echo '{\"decision\": \"deny\", \"reason\": \"[agent-kit] BLOCKED: the guard hook could not run.\"}'",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

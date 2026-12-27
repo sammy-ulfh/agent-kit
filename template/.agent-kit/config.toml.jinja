@@ -1,0 +1,110 @@
+# agent-kit configuration: the single source of truth for how agents work here.
+# Hooks, scripts, CI and the generated Claude settings all read this file.
+# After editing it, run `scripts/agent-setup.sh` and `scripts/agent-doctor.sh`.
+# `copier update` merges kit changes into this file and keeps your edits.
+# Every key is required: a missing or misspelled one is an error, not a silent default.
+
+[project]
+name = {{ project_name | to_json(ensure_ascii=False) }}
+
+[linear]
+team_key = {{ linear_team_key | to_json(ensure_ascii=False) }}   # issue IDs look like {{ linear_team_key }}-42
+project = {{ linear_project | to_json(ensure_ascii=False) }}     # agents only take issues from this project
+
+[linear.states]          # status names exactly as in your Linear workflow
+todo = "Todo"
+in_progress = "In Progress"
+in_review = "In Review"
+done = "Done"            # agents never set it
+
+[linear.labels]
+ready = "agent-ready"    # added by a human: the issue may be taken
+needs_human = "needs-human"
+found = "agent-found"    # issues agents create for out-of-scope findings
+
+[branches]
+remote = "origin"
+base = "develop"         # every work branch starts here and every agent PR targets it
+production = "main"      # only a human opens and merges base → production
+protected = ["main", "develop"]
+# Issue types: a Linear label per type, and the branch prefix (<type>/<id>-<words>).
+types = ["feature", "fix", "improvement", "docs", "chore"]
+worktree_path = "../{repo}-{issue}"   # relative to the main checkout
+
+[commits]
+types = ["feat", "fix", "docs", "refactor", "test", "perf", "build", "ci", "chore", "style", "revert"]
+
+{%- macro toml_commands(items) -%}
+[{% for item in items %}{% if item is mapping %}{ name = {{ (item.name or item.run) | to_json(ensure_ascii=False) }}, run = {{ item.run | to_json(ensure_ascii=False) }} }{% else %}{{ item | to_json(ensure_ascii=False) }}{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}]
+{%- endmacro %}
+[commands]
+# Run from the repository root with bash. A string, or { name = "...", run = "..." }.
+install = {{ toml_commands(install_commands) }}   # in every new worktree and in CI
+verify = {{ toml_commands(verify_commands) }}     # pre-commit, agents and CI
+
+# Extra rules for shell commands: Python regexes matched against each simple command.
+# forbidden = blocked; ask = needs a human. Built-in rules (protected branches, force
+# push, --no-verify, merging PRs, PRs to production, .env, deleting in Linear) always apply.
+# To ask for nothing, replace the [[commands.ask]] tables with `ask = []`.
+# Example:
+# [[commands.forbidden]]
+# pattern = '^pip3? install\b'
+# message = "Add dependencies with the project's package manager."
+
+[[commands.ask]]
+pattern = '^rm\s+(\S+\s+)*-[A-Za-z]*[rR]'
+message = "Recursive delete."
+[[commands.ask]]
+pattern = '^git clean\b'
+message = "`git clean` deletes untracked files permanently."
+[[commands.ask]]
+pattern = '^git stash (drop|clear)\b'
+message = "Dropping stashes loses work."
+[[commands.ask]]
+pattern = '^git branch\s+(\S+\s+)*(-D|--delete --force)\b'
+message = "Force-deleting a branch can lose commits."
+[[commands.ask]]
+pattern = '^git worktree remove\s+(\S+\s+)*(-f|--force)\b'
+message = "Force-removing a worktree discards its changes."
+[[commands.ask]]
+pattern = '^docker(-compose| compose)?\s+.*\b(down\s+.*(-v|--volumes)|(system|volume|image)\s+prune)\b'
+message = "This deletes Docker data."
+[[commands.ask]]
+pattern = '\bscanners\.py\s+install\b'
+message = "This downloads and installs the security scanners on this machine."
+[[commands.ask]]
+pattern = '(?i)\b(drop\s+(database|schema|table)|truncate\s+table)\b'
+message = "Destructive SQL statement."
+
+[paths]
+# gitignore-style patterns; without "/" a pattern matches the file name at any depth.
+# setup: agent setup infrastructure — editing needs a human.
+setup = [
+  ".agent-kit/**", "AGENTS.md", "AGENTS.project.md", "CLAUDE.md",
+  ".claude/settings.json", ".claude/settings.local.json", ".claude/commands/**",
+  ".claude/skills/**", ".claude/agents/**", ".agents/**", ".codex/**", ".mcp.json", ".copier-answers.yml",
+  "scripts/agent-*.sh", ".github/workflows/agent-verify.yml", ".github/pull_request_template.md",
+]
+protected = []   # agents never edit these (add your own, e.g. "db/migrations/0*.sql")
+lockfiles = [
+  "package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml", "yarn.lock", "bun.lock",
+  "bun.lockb", "uv.lock", "poetry.lock", "Pipfile.lock", "Cargo.lock", "Gemfile.lock",
+  "composer.lock", "go.sum",
+]
+secrets = [".env", ".env.*"]                                    # never read or edited, any folder
+secrets_allowed = [".env.example", ".env.sample", ".env.template"]
+
+[verify]
+max_attempts = 3   # failed runs on one branch before the agent stops with needs-human
+
+[scanners]   # run by scripts/agent-verify.sh; versions are pinned in .agent-kit/hooks/scanners.py
+required = ["gitleaks", "osv-scanner", "zizmor"]   # findings, errors or (in CI) absence fail the check
+advisory = ["semgrep"]                             # findings are shown and never fail the check
+
+# An accepted finding. Only a human adds one; after `expires` the finding fails the check again.
+# [[scanners.exceptions]]
+# scanner = "osv-scanner"
+# id = "GHSA-xxxx-xxxx-xxxx"   # as printed between [brackets]
+# path = "package-lock.json"   # the exact file
+# reason = "Why the project is not affected."
+# expires = 2027-03-31

@@ -1,0 +1,195 @@
+# Maintaining agent-kit
+
+For people who change the kit. What it does is in the [README](README.md), and how to install and
+update it in [SETUP.md](SETUP.md).
+
+## How it is built
+
+| Part | Where | Key points |
+|---|---|---|
+| Install and update | `copier.yml`, `scripts/agent-update.sh`, `integrate.py` | From `main` with an explicit `--vcs-ref main`. The answers are validated. Files that already exist are merged by `scripts/agent-setup.sh`. Codex and Antigravity are one question, off by default |
+| Config | `.agent-kit/config.toml`, `kitconfig.py` | The only source of values. Every key is required, except the two lists of examples (`commands.forbidden`, `scanners.exceptions`). Unknown keys are errors, and with an invalid config the guard blocks |
+| Guard | `pre_tool_guard.py` (rules), `shell.py` (splits a command into simple ones) | Allow list for `git push` and `gh pr create`, which must run as their own command. Everything else is allowed unless a rule recognises a problem |
+| Verification | `scripts/agent-verify.sh` → `verify.py` | Scanners, then the project's commands, without git's local variables. The stamp `<git-common-dir>/agent-kit/verified/<sha>` exists only while the latest result of that commit is a pass |
+| Git hooks | `.agent-kit/githooks/`, `git_hooks.py` | Secret files, obvious secrets (prints file, line and kind, never the value), commit message |
+| CI | `.github/workflows/agent-verify.yml` | Job `agent-verify`: every PR, again when its base changes. PRs to production only from the base branch |
+| Worktrees | `scripts/agent-worktree.sh` → `worktree.py` | `../<repo>-<ID>`, from `origin/develop` with `--no-track`. A branch that is already on the remote gets its upstream |
+| Doctor | `scripts/agent-doctor.sh` → `doctor.py` | Read-only. Checks the versions of Git and Claude Code. Requires GitHub protection that your own login cannot bypass, or says that it could not find out |
+| Procedure | `.claude/skills/` | `linear-issue-workflow` owns it. `docs/agent-process.md` is the overview and has the list of what the guard cannot see |
+| Independent review | `.claude/agents/change-reviewer.md` | Read, Grep and Glob only. At most 3 correction rounds, by instruction |
+
+All these paths are inside `template/`, except `copier.yml`. Only `template/` is installed in projects:
+the tests and the documents in the root are not.
+
+## Change it and test it
+
+`main` is the only permanent branch for now, and **merging into it publishes the kit**: every install and
+every update takes the latest commit of `main`. There are no tags, releases or changelog. Work on a
+branch, commit, run the tests and merge:
+
+```bash
+python3 -m unittest discover -s tests
+tests/e2e.sh                 # uses the committed HEAD; `tests/e2e.sh update` runs one scenario
+
+git switch main && git merge --ff-only <your-branch>
+```
+
+- `tests/e2e.sh` works in temporary folders with local remotes and a fake `gh`. It needs
+  [uv](https://docs.astral.sh/uv/) or `COPIER=<command>`, and network access: it downloads the real scanners.
+- The scenario `workflow` runs every command of `/next-issue` and `/address-review` through the installed
+  guard and then for real. When you change a skill, change it too.
+- The kit supports Python 3.11 or later: run the unit tests on 3.11 too, for example with
+  `uv run --no-project --python 3.11 python -m unittest discover -s tests`.
+- A test must fail without the code it covers: put the defect back for a moment and check it.
+
+**The guard grows only because of a real failure:** something that an agent did, or a normal command that was
+refused. Do not add rules for imagined cases. Add the commands to the tables in `tests/test_guard.py`: both the
+ones that must be refused and the everyday ones that must work.
+
+### Details of the installation
+
+- **Source.** Copier stores the address in `.copier-answers.yml` (`_src_path`) and uses it for every
+  update. A local path would break updates for collaborators, other clones and CI. If the kit is private, git
+  must be able to fetch it (`gh auth setup-git`).
+- **`--vcs-ref main`** is what makes the update work: without it, Copier prefers a tag if one exists, and
+  without tags it can stay on the old commit.
+- **Install without questions:** add `--defaults -d project_name=... -d linear_team_key=... -d linear_project=...`,
+  and the two lists of commands as YAML. In this mode Copier stops if a file of the kit already exists: use
+  `--skip <path>`.
+- **`CLAUDE.md` as a link to `AGENTS.md`**, or the other way round, works, with one block for both.
+- **During an update**, Copier also runs the setup in two temporary copies, one with the installed version of the
+  kit and one with the new one. Their output appears next to the real one.
+
+## Pinned tools
+
+| Tool | Version | License | What to know | Decision |
+|---|---|---|---|---|
+| [Gitleaks](https://github.com/gitleaks/gitleaks) | 8.30.1 | MIT | The author only publishes security patches now and recommends moving to Betterleaks, his new project. [CVE-2026-63728](https://osv.dev/vulnerability/CVE-2026-63728) is fixed in 8.30.1 | Required. Plan a replacement |
+| [OSV-Scanner](https://github.com/google/osv-scanner/releases) | 2.7.1 | Apache-2.0 | Active, no advisories. 2.8.1 was 4 days old at the last review, so the older version was pinned | Required. `fix` is never run |
+| [zizmor](https://github.com/zizmorcore/zizmor/security/advisories/GHSA-f42p-wjw5-97qh) | 1.33.1 | MIT | Active. GHSA-f42p-wjw5-97qh (tokens in debug logs) affected 1.27.0 and is fixed in 1.28.0 | Required, offline, medium severity or higher |
+| [Semgrep CE](https://github.com/semgrep/semgrep) | 1.190.0 | LGPL-2.1 (engine) | Active, no advisories, but it pins versions of `mcp` and `wcmatch` with known vulnerabilities | Advisory. Those two are replaced with fixed versions. Its rules have [their own license](https://docs.semgrep.dev/licensing.md): they are downloaded when it runs, not copied. Telemetry off |
+
+Also pinned, by full SHA: `actions/checkout` v7.0.1 and `actions/setup-python` v7.1.0.
+
+Two behaviours of Gitleaks that the kit corrects: it exits with 0 when git fails (treated as broken), and it
+does not look at merge commits (`--remerge-diff` is added, which needs Git 2.36).
+
+### How to review them
+
+The last review was on **2026-12-26**. Repeat it about every three months, or when a real failure justifies it.
+
+1. For each tool, look in its official repository: releases, license and security advisories. Look also in the
+   GitHub Advisory Database, and search the web for compromises. Not finding one does not prove there is none.
+2. Prefer a version that has been public for some days over one that has just come out.
+3. Change the version and the checksums in `scanners.py`. For Semgrep, follow the header of
+   `semgrep-requirements.txt`.
+4. Update the action SHAs in `agent-verify.yml`, and the `setup-node` example in [SETUP.md](SETUP.md).
+5. Check the sources and the date in `risks.md`, and the date and the table above.
+6. Run `tests/e2e.sh`: the scenario `scanners` downloads the new versions, and checks that each one still finds
+   its synthetic flaw.
+
+**Which layer finds each synthetic flaw** (a small Flask file and a workflow):
+
+| Flaw | Found by | Not found by |
+|---|---|---|
+| Fake AWS key, deleted in a later commit and marked `gitleaks:allow` | Gitleaks (blocks) | — |
+| `requests==2.19.1` | OSV-Scanner (blocks), including its indirect dependencies | — |
+| Workflow with `pull_request_target`, a mutable tag and a PR title in `run:` | zizmor (blocks), even with an inline ignore comment | — |
+| SQL built with user input | Semgrep (**advice only: it does not block**) | The three required scanners |
+| Access to another user's invoice | The reviewer agent (tried by hand, not in `tests/e2e.sh`) | **All four scanners** |
+
+## Not verified
+
+1. **The current skills with a real agent.** In particular, entering the worktree with `EnterWorktree`: its
+   behaviour and its approval prompt come from the official documentation
+   ([worktrees](https://code.claude.com/docs/en/worktrees), [permissions](https://code.claude.com/docs/en/permissions)),
+   not from a run.
+2. **The deny rules of `.claude/settings.json`** with their `!` exceptions: the format comes from the
+   documentation. The guard applies the same rule on its own.
+3. **GitHub Actions.** The workflow never ran on GitHub. `agent-verify.sh --ci` ran locally with the real scanners,
+   and zizmor reports nothing on the workflow.
+4. **`gh pr create`, replies in review threads, the GitHub–Linear integration and Linear itself** against the
+   real services. `/setup-check` was not run. The steps of SETUP.md for them come from the official docs of
+   [Linear](https://linear.app/docs/github),
+   [GitHub](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/creating-rulesets-for-a-repository)
+   and [Claude Code](https://code.claude.com/docs/en/mcp), read on 2026-12-26.
+5. **Doctor against protected branches of your own.** The logic has tests with fake GitHub answers, including the
+   bypass cases.
+6. **The limit of 3 correction rounds.** It is an instruction; no hook enforces it.
+7. **That Claude Code loads `CLAUDE.md` with its imports in an installed project.** One-minute check: open `claude`
+   there, accept the trust dialog, put a canary word in `AGENTS.project.md` and ask for it without tools.
+8. **macOS and ARM.** Their downloads are pinned, with the checksums GitHub publishes, but were not run. The tests ran on
+   Linux x86_64, with Copier 9.19.2 and Python 3.11 and 3.14: other versions were not tried.
+9. **Codex and Antigravity.** They have no `change-reviewer`: the skill tells them to write "Independent review:
+   not done".
+10. **Linear tool names.** Some come from use, not from documentation. The Linear blocks work by pattern (`delete`,
+    `archive`, `merge`…).
+11. **How much the reviewer misses in real code.** It was only tried in a few runs, on a small app with obvious flaws.
+12. **The LLM risks in `risks.md`** were checked against their source only at title level. The main rules of the other
+    rows were checked against the linked OWASP and GitHub pages.
+
+## Known limits
+
+**By design**
+- **GitHub does not stop an agent that uses your own login from merging a green PR.** Locally, only the guard and
+  the deny rule prevent it. A real barrier needs another account for agents, or a required approval.
+- **Without a ruleset that requires `agent-verify`, the check informs but does not stop a merge.** In private
+  repositories, rulesets need
+  [GitHub Pro, Team or Enterprise Cloud](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets).
+- **A PR can weaken its own check**, because CI runs the workflow, config and scripts of the PR. Review `.github/`,
+  `.agent-kit/`, `.claude/` and `scripts/agent-*.sh` yourself.
+- **The guard reads the text of a command.** It cannot see inside scripts, aliases or variables: the list is in
+  [How we work with agents](template/docs/agent-process.md#what-the-guard-cannot-see). A person can always skip local
+  hooks.
+- Gitleaks looks at the commits of the branch, not at older history. OSV-Scanner skips `.agent-kit/`, whose only
+  dependencies are Semgrep's; the e2e test checks those.
+- A new advisory can turn the check red without any change of yours. Update, or add an exception with an expiry date.
+- OSV-Scanner sends dependency names and versions to osv.dev, and Semgrep downloads its rules. An offline
+  `agent-verify.sh` with OSV-Scanner installed fails.
+- A deleted PR template comes back on the next update, because Copier recreates the files it is told to keep.
+- Nothing here makes code completely secure.
+
+**Known defects, not fixed**
+
+| What happens | Impact |
+|---|---|
+| Moving, deleting or restoring whole setup folders is allowed without asking: `mv .claude /tmp/x`, `git rm -r .agent-kit`, `git checkout HEAD~1 -- .agent-kit`, `cp x .claude/` | An agent can switch off its own guard by accident. It shows in the PR diff, and in the next `agent-setup.sh --check` |
+| These harmless commands are denied: `echo .env >> .gitignore`, `git check-ignore .env`, `test -f .env`, `ls -la .env`, `jq '.env' package.json`, `tar --exclude=.env …`, `cp package-lock.json /tmp/`. These ask: `cp AGENTS.md /tmp/`, `grep -rn 'DROP TABLE' db`, a commit message with `drop table` | Annoying, not unsafe: run them yourself or say yes |
+| Setup stops half-way when `.gitignore`, `AGENTS.md` or `CLAUDE.md` is not UTF-8. A verification command that prints other bytes also ends in an error | The install fails with a traceback, before the git hooks are enabled. Convert the file to UTF-8 and run setup again |
+| The doctor shows ✗ for a project that calls the kit's hooks from its own `.git/hooks`, and for commands that start with a shell builtin such as `source` | A ✗ that you cannot fix. Ignore it after checking by hand |
+| Setup deletes a hook of yours if it is inside the kit's own `PreToolUse` entry, adds removed allow rules again, keeps the old `git merge` rule after a change of base branch, and rewrites CRLF files with LF | Keep your hooks in their own entry, and put stricter rules in `deny` or `ask`, which setup keeps |
+| The rules in `commands.ask` look at the text from its start: `git -C . clean -fdx`, `git -C . stash drop`, `/bin/rm -rf build` and `rm --recursive build` do not ask, but `git clean -fdx` and `rm -rf build` do | Untracked files or a stash can be lost without a question. From inside the repository, deleting the worktree, the main checkout or a folder above them with `rm -r` is refused; from another folder it is not recognised |
+| `rg --hidden KEY` is refused also when git ignores `.env`, although `rg` would skip it | Annoying, not unsafe: use `git grep` |
+| `git worktree add ../foo` is allowed, and creates a branch `foo` from the current commit | The guard refuses to push it without your approval, because its name is not valid |
+| `scripts/agent-worktree.sh` does not recover a **locked** worktree whose folder was deleted, and does not reopen a remote branch in a clone made with `--single-branch` | Run `git worktree unlock <path>` first, or fetch the branch by hand |
+| CI compares only the name of the branch: a PR to `main` from the `develop` of a **fork** passes that rule | Only for repositories that accept forks. A human still merges, and GitHub shows the fork |
+| When the installation of Semgrep stops half-way, for example because the disk is full, `scanners.py install` can say later that it is already installed | Semgrep shows `BROKEN (advisory)`. Delete its folder in `~/.cache/agent-kit/scanners` and install it again |
+| A wrong placeholder in `branches.worktree_path` is not reported as a config error | `scripts/agent-worktree.sh` stops with a `KeyError` |
+
+## Technical decisions
+
+| Decision | Reason |
+|---|---|
+| `git push` and `gh pr create` only as their own command and by exact name; `git push origin HEAD` is refused too | The guard checks the branch and the stamp before the command starts, so nothing may change them in between. An allow list is short and fails on the safe side |
+| The agent enters the worktree with `EnterWorktree` instead of `cd X && ...` | The worktree is outside the project folder, and there Claude Code resets a `cd` after each command. Inside a worktree it also blocks edits to the main checkout |
+| A splitter for shell commands (`shell.py`) instead of regular expressions | Quotes, comments, heredocs and `$(...)` cannot be told apart with patterns, which leaves gaps and blocks harmless text. What it cannot read is refused |
+| `git config`, `git remote` and `git -c` changes that decide which hooks run or where a push goes ask or are refused | Otherwise a plain `git push` could go anywhere |
+| Review comments: `OWNER` and `COLLABORATOR`, and `MEMBER` only with write access | In an organisation, GitHub shows `MEMBER` also for people without access to the repository |
+| Exceptions live only in `config.toml` (scanner, id, exact file, reason, expiry date); the scanners' own ignore files and comments are switched off | One place, always with an expiry date, and editing it asks for human approval. Four formats could not guarantee that |
+| Only the pinned version in `~/.cache/agent-kit/scanners` is used, never one from PATH | The version and the checksum are certain, and nothing is installed in the project |
+| Locally, a missing scanner says `NOT RUN` and does not block; a broken one does | Nothing is installed on a computer without permission, and CI runs them anyway. The PR report shows `NOT RUN` |
+| Scanners do not run in `pre-commit`, which keeps its quick secret patterns | Commits stay fast. The full secret scan runs before the push |
+| Scanners run before the project's commands | In CI, no code from the PR has run yet, apart from the kit's own |
+| The reviewer has no Bash; it gets the diff in a file | With Bash it could change files, so it would not be read-only |
+| For the reviewer, an absurd input that ends in an error but harms nobody is `minor` | With a wider definition of `important`, it asked for corrections that nobody needs |
+| No tool measures complexity | Size is a warning, not a limit. The reviewer judges it, without adding a dependency per language |
+| `scripts/agent-update.sh` accepts extra Copier options | Without them it runs the exact command. The tests need `--defaults` |
+| `AGENTS.md`, `CLAUDE.md`, `.claude/settings.json`, `.mcp.json` and `.gitignore` are merged by `agent-setup.sh`, not rendered by Copier | It is the way to update the kit's part without overwriting yours |
+| `/address-review` and `/setup-check` are skills without a command file | A skill takes priority over a command with the same name |
+| Branches are created with `--no-track` from `origin/develop` | Otherwise a plain `git push` would target `develop` |
+| `risks.md` summarises its sources and links to them | Short enough to read before a change, and each rule can be checked |
+
+The formats of the kit's files come from the official docs of
+[Claude Code](https://code.claude.com/docs/en/sub-agents),
+[Copier](https://copier.readthedocs.io/en/stable/configuring/#vcs_ref),
+[GitHub rules](https://docs.github.com/en/rest/repos/rules) and each scanner.

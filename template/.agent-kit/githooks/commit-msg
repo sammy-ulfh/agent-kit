@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# agent-kit commit-msg: subjects must look like `type(scope): description (KEY-42)`.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+exec python3 .agent-kit/hooks/git_hooks.py commit-msg "$1"

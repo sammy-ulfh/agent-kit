@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# agent-kit pre-commit: block obvious secrets, then run [commands].verify.
+# The security scanners run later, in scripts/agent-verify.sh and in CI.
+# Enabled by scripts/agent-setup.sh (git config core.hooksPath .agent-kit/githooks).
+# Checks run against the working tree: stash unrelated changes if they get in the way.
+set -euo pipefail
+root="$(git rev-parse --show-toplevel)"
+cd "$root"
+git diff --cached --quiet && exit 0
+python3 .agent-kit/hooks/git_hooks.py pre-commit
+exec scripts/agent-verify.sh --pre-commit

@@ -1,0 +1,38 @@
+# agent-kit: runs scripts/agent-verify.sh (the same verification the agents run, scanners
+# included) on every pull request, whatever its base. The rule that only the base branch may be
+# merged into production comes from .agent-kit/config.toml.
+#
+# This runs code from the pull request: keep the token read-only, never add secrets, never
+# switch to `pull_request_target`, and pin every action to a full commit SHA.
+name: agent-verify
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited] # edited: the base can change after a green check
+
+permissions:
+  contents: read
+
+jobs:
+  agent-verify: # the name of the check that the GitHub rulesets must require
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the secret scan needs the commits of the branch and its base
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      # ---- Project toolchains: add the setup steps your [commands] need below this line
+      # (e.g. actions/setup-node, astral-sh/setup-uv), pinned to a full commit SHA.
+      # `copier update` keeps your edits; keeping them in this section avoids merge conflicts.
+
+      # ---- End of project toolchains.
+
+      - name: Install the pinned scanners
+        run: python3 .agent-kit/hooks/scanners.py install
+
+      - name: Verify
+        run: scripts/agent-verify.sh --ci --pr-base "$GITHUB_BASE_REF" --pr-head "$GITHUB_HEAD_REF"

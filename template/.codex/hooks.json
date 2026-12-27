@@ -1,0 +1,17 @@
+{
+  "description": "agent-kit guard (UNVERIFIED for Codex). Logic: .agent-kit/hooks/pre_tool_guard.py. Codex cannot ask, so 'ask' rules block and the human runs the command.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|apply_patch|Edit|Write|Read|mcp__linear__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$(git rev-parse --show-toplevel)/.agent-kit/hooks/pre_tool_guard.py\" --agent codex; rc=$?; if [ \"$rc\" -ne 0 ] && [ \"$rc\" -ne 2 ]; then echo \"[agent-kit] BLOCKED: the guard hook could not run (exit $rc).\" >&2; rc=2; fi; exit $rc",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,67 @@
+# agent-kit — Copier template. Install: see SETUP.md.
+_min_copier_version: "9.4.0"
+_subdirectory: template
+_templates_suffix: .jinja
+_answers_file: .copier-answers.yml
+# With _subdirectory the default exclude list is empty; keep caches out.
+_exclude:
+  - "__pycache__"
+  - "*.py[co]"
+  - ".DS_Store"
+  - "{{ '' if codex_antigravity else '.codex' }}"
+  - "{{ '' if codex_antigravity else '.agents' }}"
+_preserve_symlinks: true # .agents/skills links to .claude/skills
+# Files the project may already have, or owns after the first install: created only when
+# missing, never overwritten (not on copy, not on update). AGENTS.md, CLAUDE.md,
+# .claude/settings.json, .mcp.json, .gitignore and git hooks are never rendered by Copier
+# at all: scripts/agent-setup.sh merges the kit's part into them (see SETUP.md).
+_skip_if_exists:
+  - AGENTS.project.md
+  - .github/pull_request_template.md
+_tasks:
+  - command: "bash scripts/agent-setup.sh"
+_message_after_copy: |
+  agent-kit installed. Next:
+    1. Edit .agent-kit/config.toml (commands, statuses, labels) and AGENTS.project.md.
+    2. scripts/agent-setup.sh && scripts/agent-doctor.sh
+    3. Commit, then in Claude Code: /mcp (log in to Linear) and /setup-check.
+
+project_name:
+  type: str
+  help: Project name (used in AGENTS.project.md and the config)
+  validator: "{% if not project_name.strip() %}Required{% endif %}"
+
+linear_team_key:
+  type: str
+  help: Linear team key in capitals (issue IDs look like ABC-42)
+  validator: "{% if not (linear_team_key | regex_search('^[A-Z][A-Z0-9]{0,9}$')) %}Use capitals and digits, e.g. ABC{% endif %}"
+
+linear_project:
+  type: str
+  help: Linear project agents take issues from (exact name)
+  validator: "{% if not linear_project.strip() %}Required{% endif %}"
+
+codex_antigravity:
+  type: bool
+  default: false
+  help: Also install the files for Codex and Antigravity? (not verified with either)
+
+install_commands:
+  type: yaml
+  multiline: true
+  default: "[]"
+  help: 'Commands that install dependencies (YAML list), e.g. ["npm ci"] or ["uv sync"]'
+  validator: >-
+    {% if install_commands is string or install_commands is mapping or install_commands is not iterable %}Write a YAML list, e.g. ["npm test"]
+    {%- else %}{% for c in install_commands if not (c is string and c.strip()) and not (c is mapping and c.run is string and c.run.strip()) %}
+    Not a command: {{ c }}. Use a string or {name: ..., run: ...}. {% endfor %}{% endif %}
+
+verify_commands:
+  type: yaml
+  multiline: true
+  default: "[]"
+  help: 'Commands that must pass before delivering (YAML list), e.g. ["npm test", "npm run build"]'
+  validator: >-
+    {% if verify_commands is string or verify_commands is mapping or verify_commands is not iterable %}Write a YAML list, e.g. ["npm test"]
+    {%- else %}{% for c in verify_commands if not (c is string and c.strip()) and not (c is mapping and c.run is string and c.run.strip()) %}
+    Not a command: {{ c }}. Use a string or {name: ..., run: ...}. {% endfor %}{% endif %}

@@ -1,0 +1,7 @@
+# Codex project config (UNVERIFIED with agent-kit: Codex was not available to test).
+# Codex loads it only after you trust the project. Instructions come from AGENTS.md.
+# Destructive Linear tools are blocked by the agent-kit guard hook (.codex/hooks.json).
+
+[mcp_servers.linear]
+url = "https://mcp.linear.app/mcp"
+# OAuth: run `codex mcp login linear` once.
