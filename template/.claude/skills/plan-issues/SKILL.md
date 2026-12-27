@@ -39,6 +39,8 @@ created now, because what you learn will change them.
   (tests of what works today, a backup or export, the way back), and only then the changes.
 - **First code of a project:** if the verification is still the provisional
   `kitconfig.py check`, the first issue creates the minimum project with a real test, and replaces it.
+- **New checks:** the issue that adds the first tests, or a new kind of check, also adds its command to
+  `[commands].verify` in the same PR. The agent makes that edit, and the guard asks the user to approve it.
 
 Each issue follows `.agent-kit/templates/linear-issue.md`:
 - **What**: the problem or feature, in one short paragraph.

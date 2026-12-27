@@ -91,6 +91,7 @@ The kit runs `[commands].install` in every new worktree, and `[commands].verify`
 Show a short summary: each file, and the main points it will have, with assumptions, open questions and
 the commands marked. **Wait for the user's confirmation, and write nothing before it.** An answer to
 another question is not a confirmation. If the user corrects something, show the correction and ask again.
+Then write what was confirmed: a later idea of yours is an open question, not one more line in the files.
 
 Only what is useful:
 

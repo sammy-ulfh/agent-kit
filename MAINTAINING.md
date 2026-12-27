@@ -15,6 +15,8 @@ update it in [SETUP.md](SETUP.md).
 | CI | `.github/workflows/agent-verify.yml` | Job `agent-verify`: every PR, again when its base changes. PRs to production only from the base branch |
 | Worktrees | `scripts/agent-worktree.sh` → `worktree.py` | `../<repo>-<ID>`, from `origin/develop` with `--no-track`. A branch that is already on the remote gets its upstream |
 | Doctor | `scripts/agent-doctor.sh` → `doctor.py` | Read-only. Checks the versions of Git and Claude Code. Requires GitHub protection that your own login cannot bypass, or says that it could not find out |
+| Project context | `.claude/skills/start-project/`, `AGENTS.project.md.jinja` | Instructions only, no code. The status is the line `Project setup: pending` or `done`: `AGENTS.common.md` and the skills look for those exact words. A file without the line, from an older install, is not pending |
+| Planning | `.claude/skills/plan-issues/` | Instructions only. It creates nothing without approval, and adds `agent-ready` only to the issues that the user names |
 | Procedure | `.claude/skills/` | `linear-issue-workflow` owns it. `docs/agent-process.md` is the overview and has the list of what the guard cannot see |
 | Independent review | `.claude/agents/change-reviewer.md` | Read, Grep and Glob only. At most 3 correction rounds, by instruction |
 
@@ -53,10 +55,13 @@ ones that must be refused and the everyday ones that must work.
   must be able to fetch it (`gh auth setup-git`).
 - **`--vcs-ref main`** is what makes the update work: without it, Copier prefers a tag if one exists, and
   without tags it can stay on the old commit.
-- **Install without questions:** add `--defaults -d project_name=... -d linear_team_key=... -d linear_project=...`,
-  and the two lists of commands as YAML. In this mode Copier stops if a file of the kit already exists: use
+- **Install without questions:** add `--defaults -d project_name=... -d linear_team_key=... -d linear_project=...`.
+  In this mode Copier stops if a file of the kit already exists: use
   `--skip <path>`.
 - **`CLAUDE.md` as a link to `AGENTS.md`**, or the other way round, works, with one block for both.
+- **The commands are not an installer question any more**: `/start-project` finds them and tries them. Projects that
+  were installed before have them in their answers, so `config.toml.jinja` still reads `install_commands` and
+  `verify_commands`. Without that, their next update would empty both lists. The scenario `update` covers it.
 - **During an update**, Copier also runs the setup in two temporary copies, one with the installed version of the
   kit and one with the new one. Their output appears next to the real one.
 
@@ -83,7 +88,7 @@ The last review was on **2026-12-26**. Repeat it about every three months, or wh
 2. Prefer a version that has been public for some days over one that has just come out.
 3. Change the version and the checksums in `scanners.py`. For Semgrep, follow the header of
    `semgrep-requirements.txt`.
-4. Update the action SHAs in `agent-verify.yml`, and the `setup-node` example in [SETUP.md](SETUP.md).
+4. Update the action SHAs in `agent-verify.yml`, and the `setup-node` example in [TROUBLESHOOTING.md](TROUBLESHOOTING.md#the-tools-that-github-needs).
 5. Check the sources and the date in `risks.md`, and the date and the table above.
 6. Run `tests/e2e.sh`: the scenario `scanners` downloads the new versions, and checks that each one still finds
    its synthetic flaw.
@@ -100,10 +105,11 @@ The last review was on **2026-12-26**. Repeat it about every three months, or wh
 
 ## Not verified
 
-1. **The current skills with a real agent.** In particular, entering the worktree with `EnterWorktree`: its
-   behaviour and its approval prompt come from the official documentation
-   ([worktrees](https://code.claude.com/docs/en/worktrees), [permissions](https://code.claude.com/docs/en/permissions)),
-   not from a run.
+1. **The skills with real services and a real person.** On 2026-12-27, `/start-project`, `/plan-issues` and
+   `/next-issue` ran with real Claude Code 2.1.358 (Sonnet 5.6) on small temporary projects, but with a fake Linear
+   server, a fake `gh`, a local remote and another model as the user. `/address-review` and a later run of
+   `/start-project`, with an issue and a PR, were not run. These runs are not in `tests/`: they need an account, and
+   their answers change each time.
 2. **The deny rules of `.claude/settings.json`** with their `!` exceptions: the format comes from the
    documentation. The guard applies the same rule on its own.
 3. **GitHub Actions.** The workflow never ran on GitHub. `agent-verify.sh --ci` ran locally with the real scanners,
@@ -149,6 +155,14 @@ The last review was on **2026-12-26**. Repeat it about every three months, or wh
 - A deleted PR template comes back on the next update, because Copier recreates the files it is told to keep.
 - Nothing here makes code completely secure.
 
+- **`agent-ready` is protected by an instruction, not by the guard.** The Linear tools that create and edit issues are
+  allowed without asking, and the guard does not look at labels. The same is true for "wait for the approval before
+  creating issues". To be asked each time, remove `mcp__linear__save_issue` from `allow` in `.claude/settings.json` and add
+  it to `ask`: setup adds it to `allow` again, but `ask` has priority.
+- **`/start-project` depends on the model.** It is told to separate facts from assumptions and to write nothing before
+  the confirmation. The guard only makes Claude Code ask before each edit of `AGENTS.project.md`, the config and the
+  workflow, not of `docs/project/`. Read what it writes.
+
 **Known defects, not fixed**
 
 | What happens | Impact |
@@ -185,7 +199,10 @@ The last review was on **2026-12-26**. Repeat it about every three months, or wh
 | No tool measures complexity | Size is a warning, not a limit. The reviewer judges it, without adding a dependency per language |
 | `scripts/agent-update.sh` accepts extra Copier options | Without them it runs the exact command. The tests need `--defaults` |
 | `AGENTS.md`, `CLAUDE.md`, `.claude/settings.json`, `.mcp.json` and `.gitignore` are merged by `agent-setup.sh`, not rendered by Copier | It is the way to update the kit's part without overwriting yours |
-| `/address-review` and `/setup-check` are skills without a command file | A skill takes priority over a command with the same name |
+| The status of the project setup is a line in `AGENTS.project.md` | Agents already read that file in every session, a person sees it, and an update never touches it. It needs no code and no other file |
+| Without code, `kitconfig.py check` is the provisional verification | With no command, the kit refuses every delivery, also the installation. This one is real, needs nothing else, and the first issue replaces it |
+| `/next-issue` compares the issue with `<remote>/<base>` before claiming it | The checkout of the person can be behind. Before the claim, nothing has to be undone |
+| `/start-project`, `/plan-issues`, `/address-review` and `/setup-check` are skills without a command file | A skill takes priority over a command with the same name |
 | Branches are created with `--no-track` from `origin/develop` | Otherwise a plain `git push` would target `develop` |
 | `risks.md` summarises its sources and links to them | Short enough to read before a change, and each rule can be checked |
 

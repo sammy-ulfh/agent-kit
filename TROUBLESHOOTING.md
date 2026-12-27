@@ -7,11 +7,21 @@ Find the message that you see. The steps are in [SETUP.md](SETUP.md), and the li
 
 | What you see | Why | What to do |
 |---|---|---|
-| `Write a YAML list, e.g. ["npm test"]` | The answer is not a list | Add the brackets and the quotes |
 | `Interactive session required` | Copier found a file with the same name and cannot ask you | Run it in a normal terminal, or keep your file with `--skip <path>`. If it stopped half-way, delete the new files that `git status` shows, and start again |
 | `The project already has git hooks` or `core.hooksPath is ...` | You use your own Git hooks (Husky, for example), and the kit does not replace them | Call `.agent-kit/githooks/pre-commit` from your `pre-commit` hook, and `.agent-kit/githooks/commit-msg "$1"` from your `commit-msg` hook |
 | The setup ends with `UnicodeDecodeError` | `.gitignore`, `AGENTS.md` or `CLAUDE.md` is not saved as UTF-8 | Convert it to UTF-8 and run `scripts/agent-setup.sh` again |
 | `config error: ... unknown key` or `missing key` | A key of `.agent-kit/config.toml` is misspelled or was deleted | Correct the key in the message |
+
+## When you start the project or create issues
+
+| What you see | Why | What to do |
+|---|---|---|
+| The agent proposes `/start-project`, or `/next-issue` stops because the setup is pending | `AGENTS.project.md` says `Project setup: pending` | Run `/start-project`. If you filled in the file by hand, change that line to `Project setup: done` |
+| `/start-project` or `/plan-issues` does not exist | Your copy of the kit is older, or Claude Code was open during the installation | [Update the kit](SETUP.md#update-the-kit-later), or close Claude Code and open it again |
+| `/start-project` saved no command that checks your code | None was found, or none passed | Correct the command and run it again, or write it in `verify`, in `.agent-kit/config.toml` |
+| `/start-project` asks for an issue | The kit is already in `develop`, so its documents change with an issue, a branch and a PR | Give it the ID of an issue, or let it create one |
+| `/plan-issues` stopped half-way | Linear did not answer | Run it again: it looks for what already exists before it creates the rest |
+| An issue from `/plan-issues` has no `agent-ready` | You did not name it when the agent asked | Add the label in Linear |
 
 ## When you commit or push
 
@@ -25,12 +35,34 @@ Find the message that you see. The steps are in [SETUP.md](SETUP.md), and the li
 
 | What you see | Why | What to do |
 |---|---|---|
-| `No verification commands configured` | The list of commands that check your code is empty | Fill in `verify` in `.agent-kit/config.toml` |
-| A command is not found, only on GitHub | CI does not have that tool | Add it in [step 5.3](SETUP.md#5-adjust-your-files) |
+| `No verification commands configured` | The list of commands that check your code is empty | Run `/start-project`, or fill in `verify` in `.agent-kit/config.toml` |
+| A command is not found, only on GitHub | CI does not have that tool | Add its setup step in `.github/workflows/agent-verify.yml`, between the two marks: there is an [example below](#the-tools-that-github-needs) |
 | `osv-scanner: FINDINGS`, sometimes without any change of yours | A dependency has a known vulnerability, maybe published today | Update it. If it does not affect you, a person can add an exception with a reason and an end date: there is an example in `.agent-kit/config.toml` |
-| `zizmor: FINDINGS` | One of your workflows, maybe an old one, has an insecure setting | Each line has the file and a link that explains the solution. The most common is `unpinned-uses`: use the full commit SHA, as in [step 5.3](SETUP.md#5-adjust-your-files) |
+| `zizmor: FINDINGS` | One of your workflows, maybe an old one, has an insecure setting | Each line has the file and a link that explains the solution. The most common is `unpinned-uses`: use the [full commit SHA](#the-tools-that-github-needs) |
 | `semgrep: FINDINGS (advisory)` | Advice about the code. In the installation PR it points at a file of the kit | It never makes the check red. Read it and decide |
 | ``Pull requests to `main` must come from `develop` `` | The PR goes to the wrong branch | Change its base to `develop` |
+
+### The tools that GitHub needs
+
+`/start-project` proposes this change. To do it by hand, for a Node project, write this between the two marks
+of `.github/workflows/agent-verify.yml`:
+
+```yaml
+      # ---- Project toolchains: add the setup steps your [commands] need below this line
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      # ---- End of project toolchains.
+```
+
+The long code is the exact version of the action (a *commit SHA*). It is required: the kit checks **all** your
+workflows, also the old ones, and refuses an action marked only with a tag such as `@v7`. To find the code of a tag:
+`git ls-remote https://github.com/actions/setup-node "v7.2.0*"`. If it prints two lines, use the one that ends in `^{}`.
+
+### A check complains about the files of the kit
+
+If a command checks the style of the whole repo, leave out `.agent-kit/`, because it does not follow your style. For
+Ruff: `extend-exclude = [".agent-kit"]`.
 
 ## When the agent works
 
@@ -38,6 +70,7 @@ Find the message that you see. The steps are in [SETUP.md](SETUP.md), and the li
 |---|---|---|
 | `/next-issue` without an ID finds nothing | The issue is not in the project, not in `Todo`, has no `agent-ready`, has `needs-human`, belongs to someone else or waits for another issue | Correct it in Linear |
 | `/next-issue` does not exist, or the worktree has no kit | The kit is not in `develop`, or your copy is old | Finish [step 6](SETUP.md#6-merge-the-installation-into-develop), and run `git switch develop && git pull` |
+| `/next-issue` says that the issue is outdated, adds `needs-human` and stops | The code changed after the issue was written | Read its recommendation, correct the issue, remove the label and run `/next-issue <ID>` again |
 | `[agent-kit] BLOCKED: ...` | The kit refused an action. The message says why | Usually the agent corrects itself. If the action is harmless, run it yourself in your terminal |
 | `Limit reached: stop, comment on the issue` | The checks failed three times on that branch | Read the comment, help the agent or correct the issue |
 

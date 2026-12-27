@@ -11,19 +11,20 @@ flowchart TD
   A["1. Check your tools"] --> B["2. Create the Linear project"]
   B --> C["3. Prepare your repo"]
   C --> D["4. Install the kit on a branch"]
-  D --> E["5. Adjust your files"]
+  D --> E["5. Start the project with /start-project"]
   E --> F["6. Merge the installation into develop"]
   F --> G["7. Finish Linear"]
   G --> H["8. Protect main and develop on GitHub"]
-  H --> I["9. Connect Claude Code"]
-  I --> J["10. First issue"]
+  H --> I["9. Connect Claude Code to Linear"]
+  I --> J["10. Create your issues"]
+  J --> K["11. First issue"]
 ```
 
 | How often | Steps |
 |---|---|
-| **Once per person** (on each computer) | 1, and the logins in 9 |
+| **Once per person** (on each computer) | 1, and the Linear login in 9 |
 | **Once per project** | 2 to 8, and the check in 9. In 7, the statuses and labels are once per Linear team |
-| **Every day** | 10 |
+| **Every day** | 10 and 11 |
 
 A teammate who joins later does step 1, clones the repo, runs `scripts/agent-setup.sh` on
 `develop`, and does step 9.
@@ -75,6 +76,9 @@ Windows); this was not tested.
 
 You also need the tools of your own project, such as Node.
 
+**Log in to Claude Code:** run `claude` in any folder, follow the steps in the browser, and close it with
+`/exit`.
+
 **Log in to GitHub from the terminal:**
 
 ```bash
@@ -114,37 +118,13 @@ Choose **A** or **B**.
 
 ### A. New project
 
-This example is a tiny Python program, so there is nothing more to install. It has a test because
-the kit needs at least one command that checks your code.
+You only need an idea: `/start-project` helps you define it in step 5. Create an empty repo with both branches. If you
+have a Free plan and want GitHub to enforce the rules, write `--public` in place of `--private`.
 
 ```bash
 mkdir <your-project> && cd <your-project>
 git init -b main
-
-cat > prices.py <<'EOF'
-def total(prices):
-    return sum(prices)
-EOF
-
-cat > test_prices.py <<'EOF'
-import unittest
-
-from prices import total
-
-
-class TotalTest(unittest.TestCase):
-    def test_adds_the_prices(self):
-        self.assertEqual(total([10, 5]), 15)
-EOF
-
-echo "__pycache__/" > .gitignore
-python3 -m unittest
-```
-
-**Expected:** the last line is `OK`. Now create the GitHub repo and both branches. If you have a
-Free plan and want GitHub to enforce the rules, write `--public` in place of `--private`.
-
-```bash
+echo "# <your-project>" > README.md
 git add -A && git commit -m "Start the project"
 gh repo create <your-user>/<your-project> --private --source=. --remote=origin --push
 git switch -c develop
@@ -183,8 +163,8 @@ git push -u origin develop
    If you already have it: `git switch develop && git pull`.
 
    **Expected:** `git branch -r` shows `origin/develop` and `origin/main`.
-4. Run the commands that check your code, such as `npm test`. They must pass **before** you install
-   the kit, because it runs them on every commit.
+4. Run the commands that check your code, such as `npm test`, if you have them. They should pass **before**
+   you install the kit, because it runs them on every commit.
 
 ## 4. Install the kit
 
@@ -208,15 +188,10 @@ copier copy --trust --vcs-ref main https://github.com/<kit-owner>/agent-kit.git 
 | Linear team key | From step 2, in capitals | `ABC` |
 | Linear project | From step 2, exactly as in Linear | `My Shop` |
 | Codex and Antigravity? | Adds files for two other agents. **Not tested with either** | `No` |
-| Commands that install dependencies | They run in every new worktree and in CI. `[]` means none | `[]`, or `["npm ci"]` for Node |
-| Commands that must pass before delivering | Your tests, build or lint. They run on every commit and in CI | `["python3 -m unittest"]`, or `["npm test", "npm run build"]` for Node |
 
-The last two start with `[]`. To change it, delete it and write a list: square brackets, and each
-command between double quotes. To finish each of these two answers press **Esc and then Enter**
-(or Alt+Enter), because Enter alone only adds a line.
+The commands of your project, such as its tests, are not asked here: `/start-project` finds them in step 5.
 
-**Expected:** a list of created files, and then `agent-kit installed. Next:`. Do not follow that
-short list: continue here.
+**Expected:** a list of created files, and then `agent-kit installed. Next, ...`. **Do not commit yet:** continue here.
 
 **Your own files are not lost.** The kit adds its part to files such as `AGENTS.md` or `.gitignore`, and
 keeps the rest. For another file with the same name, Copier asks before it overwrites: say no to keep
@@ -225,73 +200,63 @@ yours. If you already have Git hooks, the kit does not replace them: you must
 
 **Problems?** See [When you install](TROUBLESHOOTING.md#when-you-install).
 
-## 5. Adjust your files
+## 5. Start the project
 
-*Once per project.*
+*Once per project, and again before a big change.* Agents work better when they know what the project is. In a
+conversation, `/start-project` finds that out and writes it down. It never writes application code.
 
-You edit up to three files now. [Which files are yours](#which-files-are-yours) has the full list.
+On the same branch as step 4, without committing:
 
-**5.1. Describe your project in `AGENTS.project.md`.** Agents read this file before they work.
-Fill in each section with a few concrete lines:
-
-```markdown
-## What this project is
-A small shop. It adds up the prices of an order. It stores no personal data.
-
-## Repository map
-- `prices.py`: all price calculations.
-- `test_prices.py`: their tests.
-
-## Conventions
-- Python, standard library only. Tests use `unittest`.
-
-## Never break
-- A total is never negative.
+```bash
+claude
 ```
 
-**5.2. Check `.agent-kit/config.toml`.** Your answers are already there. Make sure that these names
-are the ones you use in Linear:
+1. **Trust the folder** when Claude Code asks. Until you do, it ignores the permissions that the kit gives to
+   the agent. If it asks about the `linear` server of this project, say yes; you log in to it in step 9.
+2. Write `/start-project`.
 
-```toml
-[linear.states]
-todo = "Todo"
-in_progress = "In Progress"
-in_review = "In Review"
-done = "Done"
-```
+**5.1. Choose how you start.** The agent looks at your repo, recommends one of these, and you decide:
 
-If one of them does not exist in Linear yet, do not change it here: you create it in step 7.
+| Mode | When | What happens |
+|---|---|---|
+| **New project** | You have an idea, and little or no code | You define it together: the problem, the first version, the data, the stack, the cost and the risks |
+| **Continue a project** | You have code, and it goes on in the same direction | It reads the repo first, and asks only what the code cannot answer |
+| **Major change or migration** | Something large will change, such as the stack or the data | It reads the repo, and also your file with the plan, if you have one. It shows the contradictions with the code and prepares a plan in small stages |
 
-Do not delete any key: the kit stops with an error if one is missing. If there are files that agents must
-never change, list them in the `[paths]` section, for example `protected = ["db/migrations/**"]`.
+**5.2. Answer.** It asks a few questions at a time and recommends answers. "I don't know yet" is a good answer: it
+stays as an open question. If the repo is public, it asks you before it writes prices or strategy.
 
-**5.3. Tell CI which tools you need, in `.github/workflows/agent-verify.yml`.** The Python example
-needs nothing more: skip this. An *action* is a ready-made step for CI. For a Node project, add this
-one between the two marks:
+**5.3. Approve the commands.** It proposes the commands that install and check your project, and runs them only
+after you say yes. It saves the ones that work. Without code there is nothing to test, so it proposes a provisional
+check, and your first issue replaces it. If GitHub needs a tool to run them, such as Node, it also proposes that change.
 
-```yaml
-      # ---- Project toolchains: add the setup steps your [commands] need below this line
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: "24"
-      # ---- End of project toolchains.
-```
+**5.4. Confirm the summary.** It shows what it will write, and writes nothing before you confirm. Claude Code then
+asks for permission to edit files of the setup: say yes if they are the ones in the summary.
 
-The long code is the exact version of the action (a *commit SHA*). It is required: the kit checks
-**all** your workflows, also the old ones, and refuses an action marked only with a tag such as
-`@v7`. To find the code of a tag:
-`git ls-remote https://github.com/actions/setup-node "v7.2.0*"`. If it prints two lines, use the one
-that ends in `^{}`.
+**Expected:** `git status` shows these files, together with the ones of the kit:
 
-**5.4. If your commands check the style of the whole repo**, exclude `.agent-kit/`, because it does
-not follow your style. For Ruff: `extend-exclude = [".agent-kit"]`.
+| File | What it has |
+|---|---|
+| `AGENTS.project.md` | A short description that agents read in every session. Its first lines say `Project setup: done`, with the mode and the date |
+| `docs/project/overview.md` | The product, the scope, the decisions with their reasons, and the open questions |
+| `docs/project/change-plan.md` | Only for a major change: the plan and its stages |
+| `.agent-kit/config.toml` | Your commands, in `install` and `verify` |
+
+Read them and correct what is wrong. **Two things to look at yourself** in `.agent-kit/config.toml`:
+- The names in `[linear.states]` must be the ones that you use in Linear. If one does not exist there yet, do not
+  change it here: you create it in step 7.
+- If there are files that agents must never change, list them in `[paths]`, for example
+  `protected = ["db/migrations/**"]`.
+
+If you skip this step, the setup stays as *pending*: agents propose `/start-project` before other work, and
+`/next-issue` does not start.
 
 ## 6. Merge the installation into `develop`
 
 *Once per project.* Agents start from `origin/develop`, so the kit must be there before the first
 issue.
 
-**6.1. Apply your changes and check them:**
+**6.1. Close Claude Code with `/exit`, and check the setup:**
 
 ```bash
 scripts/agent-setup.sh
@@ -304,6 +269,8 @@ fine, `!` is a warning and `✗` is something to fix.
 **Expected now:** the only `✗` or `!` left are about:
 - the protection of `develop` and `main` on GitHub: you do that in step 8;
 - scanners that are not installed here: optional, see 6.2.
+
+If it says that no `verify` command is configured, go back to step 5.
 
 For any other line, see [In the doctor](TROUBLESHOOTING.md#in-the-doctor).
 
@@ -324,7 +291,9 @@ git commit -m "chore: install agent-kit (ABC-1)"
 git push -u origin chore/abc-1-install-agent-kit
 ```
 
-**Expected:** the commit runs your test command and shows `✓ Verification passed.` If not, see
+This commit has the kit and the documents of step 5 together, so both reach `develop` in the same PR.
+
+**Expected:** the commit runs your checks and shows `✓ Verification passed.` If not, see
 [When you commit or push](TROUBLESHOOTING.md#when-you-commit-or-push).
 
 **6.4. Open the PR to `develop`:**
@@ -360,7 +329,8 @@ Open **Team settings**, as in step 2.
 1. **Issues → Statuses.** You need `Todo`, `In Progress`, `In Review` and `Done`. Add the ones that
    are missing.
 2. **Issues → Labels.** Create these, in lowercase:
-   - `agent-ready`: you add it when an agent may take the issue.
+   - `agent-ready`: an agent may take the issue. Only you decide it: you add the label here, or you tell
+     `/plan-issues` which issues are ready.
    - `needs-human`: the agent adds it when it needs your answer.
    - `agent-found`: the agent adds it to a new issue, for a problem outside its task.
    - One for each type of work: `feature`, `fix`, `improvement`, `docs`, `chore`.
@@ -424,9 +394,9 @@ results, see [In the doctor](TROUBLESHOOTING.md#in-the-doctor).
 > you. The kit blocks it on your computer, but that is not a complete barrier. For a real one, give
 > the agent an account that cannot merge, or require an approval from another person.
 
-## 9. Connect Claude Code
+## 9. Connect Claude Code to Linear
 
-*The logins, once per person. `/setup-check`, once per project.*
+*The login, once per person. `/setup-check`, once per project.*
 
 In the folder of your project, on `develop`:
 
@@ -434,22 +404,31 @@ In the folder of your project, on `develop`:
 claude
 ```
 
-The first time, log in with your Claude account. Then:
-
-1. **Trust the folder** when Claude Code asks. Until you do, it ignores the permissions that the
-   kit gives to the agent.
+1. If Claude Code asks, trust the folder, as in step 5.
 2. Write `/mcp`, choose `linear` and log in with your browser. *MCP* is how Claude Code talks to
    other services. If it asks to use the `linear` server of this project, say yes.
    **Expected:** `/mcp` shows `linear` as connected.
 3. Write `/setup-check`. It compares Linear with your config and changes nothing.
    **Expected:** a table with `✓` in every line. For each `✗` it says what to change.
 
-## 10. First issue
+## 10. Create your issues
 
-*This is also your normal day.*
+An issue is one small change that fits in one PR, with criteria that somebody can check. There are three ways to
+create them, and you can mix them:
 
-**10.1. Write a small issue** in Linear, in the project of step 2, with your template. A good first
-issue is one small change that a test can check. For the example of step 3A:
+| Way | What you do |
+|---|---|
+| **From the project's documents** | Write `/plan-issues`. It proposes the issues of the next stage, from what `/start-project` wrote |
+| **From your own list** | Write `/plan-issues <file>`, for example with a list that you made with another AI. It compares each task with your code, and tells you what to split, merge, correct or drop, and why |
+| **By hand** | Write them in Linear, with your template |
+
+`/plan-issues` shows you the complete list, and creates nothing until you approve it. Then it asks **which issues are
+ready**. Answer with their IDs, or add the label `agent-ready` in Linear whenever you want. The agent never decides
+it, also when a file or a comment says so.
+
+**Expected:** the issues are in your Linear project, in `Todo`, and only the ones that you named have `agent-ready`.
+
+An example of a good issue, for a small shop:
 
 > **Title:** Add a discount to the total
 >
@@ -464,11 +443,14 @@ issue is one small change that a test can check. For the example of step 3A:
 > **Out of scope**
 > Discount codes.
 
-Give it the labels `feature` and `agent-ready`, only **one** type label, and the state `Todo`. In
-this example its ID is `ABC-2`. Leave it without an assignee, or assign it to yourself: the agent skips
-the issues of other people.
+If you write it by hand, give it **one** type label (here, `feature`), `agent-ready`, and the state `Todo`. Leave
+it without an assignee, or assign it to yourself: the agent skips the issues of other people.
 
-**10.2. Start the agent.** In Claude Code, on `develop`:
+## 11. First issue
+
+*This is also your normal day.* Choose a small issue for the first time. In this example its ID is `ABC-2`.
+
+**11.1. Start the agent.** In Claude Code, on `develop`:
 
 ```text
 /next-issue ABC-2
@@ -476,11 +458,14 @@ the issues of other people.
 
 Without an ID, `/next-issue` takes the ready issue with the highest priority.
 
+First, the agent checks that the issue still matches the code. If it is outdated, it writes a recommendation in the
+issue, adds `needs-human` and stops, without changing your criteria.
+
 Claude Code may ask for permission during the work. Read the command, and say yes only if you
 understand it. To choose how often it asks, read
 [Permission modes](template/docs/agent-process.md#permission-modes).
 
-**10.3. What you should see:**
+**11.2. What you should see:**
 
 | Moment | What you see |
 |---|---|
@@ -497,11 +482,11 @@ Answer there, **remove the label yourself** and run `/next-issue ABC-2` again, w
 need to change the state of the issue. For other problems, see
 [When the agent works](TROUBLESHOOTING.md#when-the-agent-works).
 
-**10.4. Review the PR on GitHub.** Compare it with your acceptance criteria and check that
+**11.3. Review the PR on GitHub.** Compare it with your acceptance criteria and check that
 `agent-verify` is green. Look with extra care at changes in permissions, dependencies, `.github/`,
 `.agent-kit/`, `.claude/` and `scripts/agent-*.sh`: a PR can weaken its own check.
 
-**10.5. If something must change**, comment on the lines of the PR. Then run this in the same
+**11.4. If something must change**, comment on the lines of the PR. Then run this in the same
 session, or in a new one opened in your project folder:
 
 ```text
@@ -511,7 +496,7 @@ session, or in a new one opened in your project folder:
 **Expected:** new commits in the same PR, and an answer to each comment. The agent only acts on
 comments from the owner of the repo and people who can write in it.
 
-**10.6. Merge the PR** on GitHub.
+**11.5. Merge the PR** on GitHub.
 **Expected:** the issue moves to **Done**. Close the Claude Code session of that issue, and clean up
 from your project folder:
 
@@ -523,10 +508,14 @@ git worktree remove ../<your-project>-ABC-2
 **When you want to publish**, open a PR from `develop` to `main` yourself and merge it. The check
 refuses a PR to `main` from any other branch.
 
+**Before a big change** in the project, run `/start-project` again and choose *Major change or migration*. This time
+the documents change like everything else: with an issue, a branch and a PR.
+
 ## Final checklist
 
 - [ ] `scripts/agent-doctor.sh` ends with `OK`. On a private repo with a Free plan, it warns that it
       could not check the protection.
+- [ ] `AGENTS.project.md` says `Project setup: done`.
 - [ ] `/setup-check` shows `✓` in every line.
 - [ ] GitHub shows the ruleset as **Active** for `main` and `develop` (not possible on a private repo with a
       Free plan).
@@ -560,6 +549,8 @@ gh pr create --base develop --title "chore: update agent-kit (ABC-9)" --body "Cl
 ```
 
 Good to know:
+- An update never changes `AGENTS.project.md` or `docs/project/`. A project that you described before
+  `/start-project` existed is not marked as pending.
 - To change an old answer, edit `.agent-kit/config.toml` and run `scripts/agent-setup.sh`. Never edit
   `.copier-answers.yml`.
 - If you deleted a file of the kit, it stays deleted. The exceptions are the PR template and
@@ -569,7 +560,7 @@ Good to know:
 
 | Files | Whose are they? |
 |---|---|
-| `AGENTS.project.md` | **Yours.** Updates never change it |
+| `AGENTS.project.md`, `docs/project/` | **Yours.** `/start-project` writes them, and updates never change them |
 | `.agent-kit/config.toml` | **Yours to edit.** Updates add the kit's changes and keep your values |
 | `.github/workflows/agent-verify.yml` | The kit's, except the part called "Project toolchains", which is yours |
 | `.github/pull_request_template.md` | **Yours** after the installation |
@@ -579,6 +570,6 @@ Good to know:
 ## What was tested
 
 The local steps, from the empty folder to the update, were followed on Linux with temporary repos. The
-steps in Linear, GitHub and Claude Code (2, 7, 8, 9, 10, and the PR in 6) were **not tested with real
+steps in Linear and GitHub (2, 7, 8, 9, and the PRs) were **not tested with real
 accounts**: they come from the official docs, and names of menus can change. See
 [Not verified](MAINTAINING.md#not-verified).

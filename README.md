@@ -22,7 +22,7 @@ A *pull request* (PR) is a proposal to change the code, which you can review bef
 ```mermaid
 flowchart TD
   subgraph You1["You"]
-    A["Write the issue and mark it as ready"]
+    P["Describe the project, once"] --> A["Approve the issues and say which are ready"]
   end
   subgraph Agent["The agent"]
     B["Takes the issue and makes its own branch"] --> C["Writes the tests and the code"]
@@ -38,7 +38,9 @@ flowchart TD
   G -.->|"Ask for changes"| C
 ```
 
-- **You** write the issue, mark it as ready, review the PR and merge it.
+- **You** explain the project, approve the issues and say which ones are ready, review the PR and merge it.
+- **The agent helps you before the work too**: it interviews you about the project and proposes the issues, but it
+  creates nothing without your approval.
 - **The agent** does the work in between: one issue, one branch, one PR. It works in its own folder, so
   it does not touch your open files.
 - **If the agent is not sure**, it does not guess. It writes a question in the issue and stops until you
@@ -48,7 +50,11 @@ flowchart TD
 
 ## What you get
 
-- **One command to start**: `/next-issue` takes a task from the beginning to a PR.
+- **A guided start**: `/start-project` prepares a new project, an existing one or a big change. It looks at the code,
+  asks only what is missing and writes it down for the agents.
+- **Help to plan**: `/plan-issues` turns those documents, your own list or a conversation into small issues, and
+  checks them against your code.
+- **One command to work**: `/next-issue` takes a task from the beginning to a PR.
 - **One command to answer your review**: `/address-review` corrects each point and replies to it.
 - **Limits for the agent**: a guard checks its actions before they run. It blocks some, and asks you
   about others.
@@ -64,7 +70,8 @@ flowchart TD
 ### The instruction files in your project
 
 `AGENTS.md` has the rules for every agent: the kit manages one marked block in it, and what you write outside that
-block stays. `AGENTS.project.md` is yours: you describe your project there, and updates never change it. `CLAUDE.md` is
+block stays. `AGENTS.project.md` is yours: it describes your project in a few lines, `/start-project` writes it with you, and
+updates never change it. The details are in `docs/project/`. `CLAUDE.md` is
 the file that Claude Code reads: it only imports the other two, so normally nobody edits it.
 
 ## How it keeps code safe and easy to understand
@@ -92,9 +99,9 @@ flowchart LR
 
 ## A normal day
 
-1. **Create an issue** in Linear: what you want, and how to know that it is done. Add the label
-   `agent-ready`.
-2. **Run `/next-issue`** in Claude Code. The agent works, and the issue moves to *In Review* when the PR is
+1. **Create the issues**: run `/plan-issues`, or write them in Linear with what you want and how to know that it
+   is done. Say which ones are ready: that is the label `agent-ready`.
+2. **Run `/next-issue`** in Claude Code. The agent checks that the issue is still valid and works on it, and the issue moves to *In Review* when the PR is
    ready.
 3. **Review the PR** on GitHub.
 4. **If something must change**, comment on the PR and run `/address-review ABC-42`, with the ID of your
@@ -115,7 +122,10 @@ flowchart LR
   they do not stop a merge.
 - **A PR can change its own checks.** Review changes to the setup files with special care.
 - **Some data leaves your computer.** The dependency scanner sends names and versions to osv.dev.
-- **It does not plan your product** or create tasks from zero. It works on the issues that you approve.
+- **It does not decide your product.** It recommends, points out contradictions and proposes issues, but you
+  confirm what is written, approve the issues and say which ones are ready.
+- **"Ready" is an instruction, not a lock.** The agent is told to add that label only when you name the issue. Nothing
+  in Linear or in the guard prevents it.
 
 **Not verified yet:**
 - The current version was tested with local repos and simulated services. It has not run from start to
