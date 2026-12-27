@@ -5,6 +5,8 @@ webhook exception of *CSRF*: **2026-12-27**. Apply only the rows your change tou
 *Rule* summarises the source. *Verification* is our own judgement, and so is anything marked
 **(own)**. The list is representative, not complete: it does not cover every framework.
 
+Credit: this table summarises OWASP material, linked in each row that uses it, which is under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) where OWASP says so.
+
 | Risk | Rule | Verification | Source |
 |---|---|---|---|
 | Object-level authorization | For every ID received, check on the server that this user may do this to this record. Best: put the owner in the query itself. Unguessable IDs are not a control | User A reads, changes and deletes B's record → refused, and nothing changed | [API1][api], [Authorization][authz] |

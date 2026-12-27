@@ -684,7 +684,7 @@ move, see [When you prepare Linear and GitHub](TROUBLESHOOTING.md#when-you-prepa
 **You should see:** `ls scripts` shows the `agent-*.sh` files, and `ABC-1` is in `Done` in Linear. If it is not, correct
 the automations of 4.3 and move this issue by hand.
 
-`main` gets the kit later, with your first PR from `develop` to `main`.
+`main` gets the kit later, with your first PR from `develop` to `main` ([11.6](#116-publish)).
 
 ## 8. Protect `main` and `develop` on GitHub
 
@@ -876,8 +876,27 @@ comments from the owner of the repo and people who can write in it.
 
 **You should see:** the issue in `Done`, and your folder without the worktree next to it.
 
-**When you want to publish**, open a PR from `develop` to `main` yourself and merge it. The check
-refuses a PR to `main` from any other branch, so urgent fixes go through `develop` too.
+### 11.6. Publish
+
+*When you want to publish.* **Why:** `main` has what you publish, and only a person changes it. The check refuses a PR to
+`main` from any other branch, so urgent fixes go through `develop` too.
+
+1. Open the PR from `develop` to `main`:
+
+   ```bash
+   gh pr create --base main --head develop --title "Publish develop" --body "Changes ready to publish"
+   gh pr view develop --web
+   ```
+
+2. Wait until `agent-verify` is green.
+3. Open the menu next to the merge button, choose **Create a merge commit**, and then click **Merge pull request** and
+   **Confirm merge**. **Never use squash or rebase for this PR**: later PRs from `develop` to `main` would have conflicts
+   or repeat changes.
+4. **Do not click "Delete branch"**: `develop` is permanent.
+
+**You should see:** the PR as merged, and both `develop` and `main` in the list of branches on GitHub.
+
+**If it fails:** see [In the `agent-verify` check](TROUBLESHOOTING.md#in-the-agent-verify-check).
 
 ### When to run the commands again
 
