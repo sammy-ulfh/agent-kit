@@ -24,6 +24,7 @@ import fnmatch
 import glob
 import os
 import re
+import shlex
 import sys
 from pathlib import Path, PurePosixPath
 
@@ -46,6 +47,7 @@ INTERPRETER = re.compile(r"python[\d.]*|node|tsx|bun|deno|ruby|perl|php")
 # Programs whose non-flag arguments are files they write, move or delete.
 FILE_WRITERS = {"tee", "mv", "cp", "rm", "truncate", "ln", "install", "chmod", "chown",
                 "touch", "dd", "unlink", "shred"}
+FILE_REMOVERS = {"rm", "mv", "unlink"}
 DANGEROUS_RM_TARGETS = {"/", "/*", "~", "~/", "~/*", "$HOME", "${HOME}", ".", "./", "./*",
                         "..", "../", "*", ".git", ".git/"}
 
@@ -131,8 +133,10 @@ def positionals(tokens: list[str], *opts_with_value: str) -> list[str]:
 
 # --------------------------------------------------------------------------- path rules
 
-def check_path(path: str, action: str, v: Verdict) -> None:
-    """action: read | write. Applies secret, protected, lockfile and setup rules."""
+def check_path(path: str, action: str, v: Verdict, removed_by: str = "") -> None:
+    """action: read | write. Applies secret, protected, lockfile and setup rules.
+
+    removed_by: the command, when it deletes or moves the file."""
     root, rel = hooklib.relative_to_root(path)
     cfg = hooklib.config_for(root)
     name = PurePosixPath(path).name
@@ -154,7 +158,10 @@ def check_path(path: str, action: str, v: Verdict) -> None:
     paths = cfg["paths"]
     if kitconfig.path_matches(rel, paths["protected"]):
         v.deny(f"`{rel}` is a protected path (paths.protected): agents never change it.")
-    if kitconfig.path_matches(rel, paths["lockfiles"]):
+    if kitconfig.path_matches(rel, paths["lockfiles"]) and removed_by:
+        v.deny(f"`{rel}` is a lockfile. Only a person deletes, moves or replaces it. Say why it is necessary, and ask "
+               f"them to run `{removed_by}` in their terminal. To change a version, use the package manager.")
+    elif kitconfig.path_matches(rel, paths["lockfiles"]):
         v.deny(f"`{rel}` is a lockfile: change dependencies with the package manager, "
                "never by editing the lockfile.")
     if kitconfig.path_matches(rel, paths["setup"]):
@@ -374,6 +381,9 @@ def check_git(args: list[shell.Word], cwd: str, alone: bool, v: Verdict) -> None
             v.deny(f"You are on `{branch}`, a protected branch. Agents never commit, merge, pull, reset "
                    "or rewrite history there. Work in your issue worktree (scripts/agent-worktree.sh).")
     v.branch_changed = v.branch_changed or changes_branch(sub, rest, cwd)
+    if sub in {"rm", "mv"}:
+        for path in positionals(rest):
+            check_path(hooklib.absolute(path, cwd), "write", v, removed_by=shlex.join(["git", *args]))
 
     name, start = created_branch(sub, rest)
     if name is not None:
@@ -584,7 +594,7 @@ def check_command(words: list[shell.Word], stdin: str, cwd: str, alone: bool, v:
         if rule["regex"].search(text):
             v.ask(rule["message"])
     for target in write_targets(prog, args):
-        check_path(hooklib.absolute(target, cwd), "write", v)
+        check_path(hooklib.absolute(target, cwd), "write", v, shlex.join(words) if prog in FILE_REMOVERS else "")
 
     if prog == "git":
         check_git(args, cwd, alone, v)

@@ -392,6 +392,22 @@ class OtherRulesTests(GuardTable):
         self.assertDecision("ask", ["sed -i s/a/b/ AGENTS.md", "echo '{}' > .mcp.json", "rm .agent-kit/config.toml",
                                     "cat <<EOF > AGENTS.md\nx\nEOF"])
 
+    def test_deleting_or_moving_a_lockfile_is_for_a_person(self):
+        """The message has the exact command that the person must run."""
+        for command in ("rm package-lock.json", "rm -f web/yarn.lock", "mv pnpm-lock.yaml old.yaml", "mv old.lock uv.lock",
+                        "git rm package-lock.json", "git rm -q --cached web/yarn.lock", "git mv yarn.lock web/yarn.lock",
+                        "unlink bun.lock"):
+            self.assertDecision("deny", [command, f"npm ci && {command}"], says=f"`{command}`")
+            self.assertDecision("deny", [command], says="Only a person")
+        self.assertDecision("deny", ["rm -rf node_modules package-lock.json"], says="Only a person")
+        self.assertDecision("deny", [f"git -C {self.wt} rm uv.lock"], cwd=self.main, says=f"`git -C {self.wt} rm uv.lock`")
+        self.assertDecision("allow", ["git rm calc.py", "git mv calc.py sums.py", "rm calc.py", "mv a.py b.py",
+                                      "git add package-lock.json", "npm install", "git rm --cached notes.md"])
+
+    def test_git_deletes_and_moves_follow_the_path_rules(self):
+        self.assertDecision("ask", ["git rm AGENTS.md", "git mv CLAUDE.md old.md"])
+        self.assertDecision("deny", ["git rm db/migrations/0001.sql"])
+
     def test_deletions(self):
         self.assertDecision("ask", ["git revert abc123", "git reset --hard", "rm -rf build", "sudo rm -rf build", "git clean -fd",
                                     "find . -name x -exec rm -rf {} +"])
