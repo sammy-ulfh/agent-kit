@@ -87,7 +87,8 @@ Never edit the main checkout or another agent's worktree.
     (step 11), with the options and your recommendation.
   - Too large for one reviewable PR: stop (step 11), with a proposal to split it.
 - Read `.agent-kit/readable-code.md` and follow it.
-- Does the change touch external input, authentication, permissions, sensitive data,
+- Does the change touch external input, authentication, permissions, business rules (limits,
+  states, simultaneous requests), payments, webhooks, caches, sensitive or personal data,
   databases, network, files, commands, dependencies, CI or an AI integration? Use the
   `secure-change` skill **before** writing the code. A change to text or styles only does not
   need it.
