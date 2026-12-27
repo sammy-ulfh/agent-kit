@@ -229,6 +229,7 @@ class GitHubTests(GuardTable):
 
     def test_api_writes_ask(self):
         self.assertDecision("ask", [
+            "python3 .agent-kit/hooks/kitconfig.py ruleset | gh api --method POST 'repos/{owner}/{repo}/rulesets' --input -",
             "gh api -XDELETE repos/o/r/git/refs/heads/develop", "gh api -X=DELETE repos/o/r/git/refs/heads/x",
             "gh api -iXDELETE repos/o/r/rulesets/1", "gh -R o/r api --method=DELETE repos/o/r/rulesets/1",
             "gh api repos/o/r/issues -ftitle=x", "gh api repos/o/r/issues -Fn=1", "gh api repos/o/r/issues --field title=x",

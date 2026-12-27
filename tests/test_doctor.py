@@ -138,6 +138,21 @@ class ProjectTests(RepoCase):
                 workflow.write_text(content)
                 self.assertEqual(kitconfig.ci_check_name(self.repo.path), name)
 
+    def test_ruleset_for_github(self):
+        """The fields that https://docs.github.com/en/rest/repos/rules requires, with the values of the config."""
+        ruleset = json.loads(sh("python3", ".agent-kit/hooks/kitconfig.py", "ruleset", cwd=self.repo.path).stdout)
+        self.assertEqual((ruleset["target"], ruleset["enforcement"]), ("branch", "active"))
+        self.assertNotIn("bypass_actors", ruleset)
+        self.assertEqual(ruleset["conditions"], {"ref_name": {"include": ["refs/heads/main", "refs/heads/develop"], "exclude": []}})
+        rules = {rule["type"]: rule.get("parameters") for rule in ruleset["rules"]}
+        self.assertEqual(set(rules), {kind for kind, _, _ in doctor.RULES})  # what the doctor asks for
+        self.assertEqual(rules["required_status_checks"], {
+            "required_status_checks": [{"context": CHECK}], "strict_required_status_checks_policy": False})
+        self.assertEqual(rules["pull_request"], {
+            "required_approving_review_count": 0, "dismiss_stale_reviews_on_push": False,
+            "require_code_owner_review": False, "require_last_push_approval": False,
+            "required_review_thread_resolution": False})
+
     def test_branch_with_another_team_key(self):
         cfg = kitconfig.validate(tomllib.loads(CONFIG))
         for branch, command in [("chore/xyz-1-install-agent-kit", "git branch -m chore/abc-1-install-agent-kit"),

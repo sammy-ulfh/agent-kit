@@ -9,11 +9,14 @@ error, never a silent default, because it could switch off a protection.
 CLI (for shell scripts and agents):
     kitconfig.py check                 validate the config
     kitconfig.py show                  human summary (agents read this)
+    kitconfig.py ruleset               the GitHub ruleset for the protected branches, as JSON. A person creates it:
+        kitconfig.py ruleset | gh api --method POST 'repos/{owner}/{repo}/rulesets' --input -
 Options: --root DIR (default: git top level of the current directory)
 """
 from __future__ import annotations
 
 import datetime
+import json
 import re
 import subprocess
 import sys
@@ -283,6 +286,27 @@ def _summary(cfg: dict) -> str:
     return "\n".join(lines)
 
 
+def _ruleset(cfg: dict, root: Path) -> dict:
+    """The body of https://docs.github.com/en/rest/repos/rules#create-a-repository-ruleset"""
+    return {
+        "name": "Protect " + " and ".join(cfg["branches"]["protected"]),
+        "target": "branch",
+        "enforcement": "active",
+        "conditions": {"ref_name": {"include": [f"refs/heads/{b}" for b in cfg["branches"]["protected"]], "exclude": []}},
+        "rules": [
+            {"type": "deletion"},
+            {"type": "non_fast_forward"},
+            {"type": "pull_request", "parameters": {
+                "required_approving_review_count": 0, "dismiss_stale_reviews_on_push": False,
+                "require_code_owner_review": False, "require_last_push_approval": False,
+                "required_review_thread_resolution": False}},
+            {"type": "required_status_checks", "parameters": {
+                "required_status_checks": [{"context": ci_check_name(root)}],
+                "strict_required_status_checks_policy": False}},
+        ],
+    }
+
+
 def main(argv: list[str]) -> int:
     root = None
     if "--root" in argv:
@@ -306,6 +330,8 @@ def main(argv: list[str]) -> int:
         print(f"OK: {root / CONFIG_REL}")
     elif cmd == "show":
         print(_summary(cfg))
+    elif cmd == "ruleset":
+        print(json.dumps(_ruleset(cfg, root), indent=2))
     else:
         print(__doc__)
         return 2

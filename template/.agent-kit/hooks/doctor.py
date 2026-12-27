@@ -177,7 +177,7 @@ def check_protection(root: Path, branch: str, check: str, installing: bool) -> N
         else:
             report("later" if installing else "fail",
                    f"GitHub shows no ruleset for `{branch}`. Either it was not saved, or your plan does not include "
-                   "rulesets for this repository: look at Settings → Rules → Rulesets"
+                   "rulesets for this repository: look at Settings → Rulesets"
                    + (" (step 8 of SETUP.md, after the first check has run)" if installing else ""))
         return
 
