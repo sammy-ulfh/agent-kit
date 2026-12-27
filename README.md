@@ -75,7 +75,8 @@ The kit works for a new project, for one that you want to continue, and for a ma
   real results of the checks.
 - **One place for the settings**: names, branches, commands and protected files are in one file.
 - **Easy installation and updates**: it keeps the content of the files you already have, and an update
-  keeps your changes.
+  keeps your changes. A new version of the kit reaches your project only when you run the update: see
+  [how an update works](SETUP.md#how-an-update-works).
 - **A health check**: one command tells you what is missing in your setup.
 
 ### The instruction files in your project

@@ -1042,7 +1042,32 @@ comments from the owner of the repo and people who can write in it.
 
 ## Update the kit later
 
-*Whenever you want the improvements of the kit.* **Create the issue before the branch**, with the label `chore`, as in 2.6:
+### How an update works
+
+[Copier](https://copier.readthedocs.io/en/stable/updating/) is the program that copies the kit into your project and
+remembers where it came from. **Changes in the kit are not sent to your project.** Your project asks for them when
+somebody runs the update, so publishing a new version of the kit changes nothing by itself.
+
+```mermaid
+flowchart LR
+  O["The kit as it was when you installed or last updated it"] --> C["Copier compares"]
+  N["The kit as it is now"] --> C
+  Y["What your project changed"] --> C
+  C -->|"Different lines"| K["Both changes stay"]
+  C -->|"The same lines"| G["Git conflict: you decide"]
+```
+
+- **What it remembers.** `.copier-answers.yml` keeps the address of the kit, your answers and the exact commit that was
+  installed. Copier writes it: nobody edits it, because the next update would compare with the wrong thing.
+- **Your changes.** The diagram is for the files that Copier writes. A few files, such as `AGENTS.md`, have other rules:
+  see [Which files are yours](#which-files-are-yours).
+- **When to update.** When a change is useful for this project: you do not need every one. Security fixes are different:
+  they should reach all your projects. The kit does not notify you, so look at
+  [its latest commits](https://github.com/sammy-ulfh/agent-kit/commits/main).
+
+### Run the update
+
+**Create the issue before the branch**, with the label `chore`, as in 2.6:
 its number goes in the branch, the commit and the PR. As in step 7, the ID goes in lowercase in the branch, and in capitals
 in the commit and the PR. **Never use the ID of another issue**: the PR would close it.
 
@@ -1080,8 +1105,7 @@ the old instructions.
 Good to know:
 - An update never changes `AGENTS.project.md` or `docs/project/`. A project that you described before
   `/start-project` existed is not marked as pending.
-- To change an old answer, edit `.agent-kit/config.toml` and run `scripts/agent-setup.sh`. Never edit
-  `.copier-answers.yml`.
+- To change an old answer, edit `.agent-kit/config.toml` and run `scripts/agent-setup.sh`.
 - To add the files for Codex and Antigravity later, run `scripts/agent-update.sh` as above and answer `Yes` to that
   question.
 - If you deleted a file of the kit, it stays deleted. The exceptions are the PR template and
