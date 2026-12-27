@@ -13,7 +13,7 @@ the rules for changing the kit itself. They are not installed in projects.
 - **Secure and simple code.** Follow [readable-code.md](template/.agent-kit/readable-code.md) and the section "Secure
   and readable code" of [AGENTS.common.md](template/.agent-kit/AGENTS.common.md). For a sensitive change, use the
   [secure-change](template/.claude/skills/secure-change/SKILL.md) skill. The other rules of `AGENTS.common.md`, such as
-  Linear issues and `develop`, are for installed projects.
+  Linear issues and worktrees, are for installed projects.
 - **The guard grows only because of a real failure**, never for an imagined case. See
   [Change it and test it](MAINTAINING.md#change-it-and-test-it).
 - Never weaken a check to make a test pass, and say what you could not verify.
@@ -27,6 +27,9 @@ tests/e2e.sh update                     # only one scenario
 Each fix needs a test that fails without it.
 
 ## Branches
-- `main` is the only permanent branch for now. Work on another branch.
+- There are two permanent branches: `develop` and `main`. Start your branch from `develop`, and never work on either of
+  them directly.
+- `develop` is tested in a real project with `--vcs-ref develop` before it goes to `main`. See
+  [Change it and test it](MAINTAINING.md#change-it-and-test-it).
 - **Merging into `main` publishes the kit**: every install and every update takes its latest commit. Do not merge, push,
   tag or rewrite history unless a person asks you to.

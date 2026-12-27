@@ -152,8 +152,9 @@ For Copilot, this comes from its official docs, read on 2026-12-27:
 - **It does not decide your product.** It recommends and points out contradictions, but you decide.
 
 **Not verified yet:**
-- The current version was tested with a real agent in small temporary projects, but with a simulated Linear,
-  GitHub and user. It has not run with the real services from start to finish.
+- `/next-issue`, `/plan-issues` and `/address-review` have not run in full with the real Linear and GitHub. The
+  installation, an update without conflicts, the scanners, the check on GitHub and the connection with Linear have.
+- The rules that protect the branches on GitHub (the ruleset) were not created on the real GitHub.
 - It was only run on Linux. macOS is prepared but not tested.
 - The optional files for Codex and Antigravity were not tested with either, and the kit was not tested with GitHub Copilot.
 

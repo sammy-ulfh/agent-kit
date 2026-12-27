@@ -26,16 +26,37 @@ the tests and the documents in the root are not. The text of the root `LICENSE` 
 
 ## Change it and test it
 
-`main` is the only permanent branch for now, and **merging into it publishes the kit**: every install and
-every update takes the latest commit of `main`. There are no tags, releases or changelog. Work on a
-branch, commit, run the tests and merge:
+There are two permanent branches. `develop` has the work that is not published yet. **Merging into `main` publishes
+the kit**: every install and every update takes the latest commit of `main`. There are no tags, releases or changelog.
 
-```bash
-python3 -m unittest discover -s tests
-tests/e2e.sh                 # uses the committed HEAD; `tests/e2e.sh update` runs one scenario
+1. Start a branch from `develop`, commit and run the tests:
 
-git switch main && git merge --ff-only <your-branch>
-```
+   ```bash
+   git switch -c <your-branch> develop
+   python3 -m unittest discover -s tests
+   tests/e2e.sh                 # uses the committed HEAD; `tests/e2e.sh update` runs one scenario
+   ```
+2. Merge it into `develop`, and push it, because Copier takes the kit from its remote address:
+
+   ```bash
+   git switch develop && git merge --ff-only <your-branch>
+   git push origin develop
+   ```
+3. Test `develop` in a real project, on a branch of that project. Use the first command to install the kit, or the second
+   one to update it:
+
+   ```bash
+   copier copy --trust --vcs-ref develop https://github.com/sammy-ulfh/agent-kit.git .
+   copier update --trust --vcs-ref develop
+   ```
+
+   Do not use `scripts/agent-update.sh` for this: it always takes `main`, and fails with a second `--vcs-ref`.
+4. If it works, publish it:
+
+   ```bash
+   git switch main && git merge --ff-only develop
+   git push origin main
+   ```
 
 - `tests/e2e.sh` works in temporary folders with local remotes and a fake `gh`. It needs
   [uv](https://docs.astral.sh/uv/) or `COPIER=<command>`, and network access: it downloads the real scanners.
@@ -54,7 +75,7 @@ ones that must be refused and the everyday ones that must work.
 - **Source.** Copier stores the address in `.copier-answers.yml` (`_src_path`) and uses it for every
   update. A local path would break updates for collaborators, other clones and CI. If the kit is private, git
   must be able to fetch it (`gh auth setup-git`).
-- **`--vcs-ref main`** is what makes the update work: without it, Copier prefers a tag if one exists, and
+- **`--vcs-ref main`** (or `develop`, to test) is what makes the update work: without it, Copier prefers a tag if one exists, and
   without tags it can stay on the old commit.
 - **Install without questions:** add `--defaults -d project_name=... -d linear_team_key=... -d linear_project=...`.
   In this mode Copier stops if a file of the kit already exists: use
@@ -106,18 +127,21 @@ The last review was on **2026-12-26**. Repeat it about every three months, or wh
 
 ## Not verified
 
-1. **The skills with real services and a real person.** On 2026-12-27, `/start-project`, `/plan-issues` and
-   `/next-issue` ran with real Claude Code 2.1.358 (Sonnet 5.6) on small temporary projects, but with a fake Linear
-   server, a fake `gh`, a local remote and another model as the user. `/address-review` was not run. These runs are not in `tests/`: they need an account, and
-   their answers change each time. After the first real installation, `/start-project` ran again on a project with code, a
+**Confirmed in the first real test**, with real services on Linux, so no longer in this list: the installation in an existing
+project, an update without conflicts, the four scanners, the `agent-verify` check on GitHub, limiting the Linear login to
+one team, and the issue moving to `In Review` and `Done`.
+
+1. **`/next-issue`, `/plan-issues` and `/address-review` in full**, with real services and a real person. On
+   2026-12-27, `/start-project`, `/plan-issues` and `/next-issue` ran with real Claude Code 2.1.358 (Sonnet 5.6) on small
+   temporary projects, but with a fake Linear server, a fake `gh`, a local remote and another model as the user.
+   `/address-review` was not run. These runs are not in `tests/`: they need an account, and their answers change each time. After the first real installation, `/start-project` ran again on a project with code, a
    `CLAUDE.md` that contradicted the kit, two lockfiles and a vulnerable dependency, up to the delivery, and
    `/setup-check` ran with each naming style of Linear's tools, alone and with a second Linear server. The same fakes were used.
 2. **The deny rules of `.claude/settings.json`** with their `!` exceptions: the format comes from the
    documentation. The guard applies the same rule on its own.
-3. **GitHub Actions.** The workflow never ran on GitHub. `agent-verify.sh --ci` ran locally with the real scanners,
-   and zizmor reports nothing on the workflow.
-4. **`gh pr create`, replies in review threads, the GitHub–Linear integration and Linear itself** against the
-   real services. The command that creates the ruleset was compared with the API docs, and never sent to GitHub. The steps of SETUP.md for them come from the official docs of
+3. **The GitHub ruleset.** The command that creates it was compared with the API docs, and never sent to GitHub.
+4. **Replies in review threads** on the real GitHub, **and the exact names in the menus** of Linear and GitHub. The steps of
+   SETUP.md for them come from the official docs of
    [Linear](https://linear.app/docs/github),
    [GitHub](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/creating-rulesets-for-a-repository)
    and [Claude Code](https://code.claude.com/docs/en/mcp), read on 2026-12-27. What they do not confirm is marked "Not verified" there.

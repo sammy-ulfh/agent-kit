@@ -1083,7 +1083,10 @@ Good to know:
 
 ## What was tested
 
-The local steps were followed on Linux with temporary repos. The steps in Linear and GitHub (2, 4, 6.2, 8, and the PRs)
-were **not tested with real accounts** by the tests of the kit: the menus come from the official docs, read on 2026-12-27, and
-from what a person saw in a first real installation (labels, template, reviews). They can change. See
-[Not verified](MAINTAINING.md#not-verified).
+**Confirmed with real services, on Linux:** the installation in an existing project, an update without conflicts, the four
+scanners, the `agent-verify` check, limiting the Linear login to one team (6.2), and the issue moving to `In Review` and
+`Done`.
+
+**Not verified:** `/next-issue`, `/plan-issues` and `/address-review` in full, the GitHub ruleset (8), macOS and other
+agents. The menus of Linear and GitHub come from the official docs, read on 2026-12-27, and from what a person saw in a first
+real installation. They can change. The details are in [Not verified](MAINTAINING.md#not-verified).
