@@ -18,8 +18,7 @@ services or other people's systems.
 4. **Which test proves it?** Name it before you write the code.
 
 If the answer needs a decision nobody has made (who may see this? how long do we keep it?
-what does the law require?),
-stop and ask with `needs-human`.
+what does the law require?), stop and ask with `needs-human`.
 
 ## 2. Check the framework's advisories, when the change depends on them
 If the change relies on a security feature of a framework or library (sessions, middleware,

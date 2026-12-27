@@ -130,8 +130,14 @@ The last review was on **2026-12-26**. Repeat it about every three months, or wh
 10. **Linear tool names.** Some come from use, not from documentation. The Linear blocks work by pattern (`delete`,
     `archive`, `merge`…).
 11. **How much the reviewer misses in real code.** It was only tried in a few runs, on a small app with obvious flaws.
+    On 2026-12-27, with Claude Code 2.1.358 (Sonnet 5.6), it reviewed three synthetic changes once each. In a webhook
+    without a signature or protection against repeats, and in a purchase that trusted the price of the browser, it found
+    those flaws as `important`. In a correct webhook it reported no security problem, only a real gap in a test
+    (`minor`). No finding was false, but many line numbers were wrong: see the known defects. The rows for caches and
+    personal data were not tried with the reviewer.
 12. **The LLM risks in `risks.md`** were checked against their source only at title level. The main rules of the other
-    rows were checked against the linked OWASP and GitHub pages.
+    rows were checked against the linked pages (OWASP, GitHub, Stripe and NIST). For payments, only Stripe's own docs were
+    read: other providers differ.
 
 ## Known limits
 
@@ -177,6 +183,7 @@ The last review was on **2026-12-26**. Repeat it about every three months, or wh
 | `scripts/agent-worktree.sh` does not recover a **locked** worktree whose folder was deleted, and does not reopen a remote branch in a clone made with `--single-branch` | Run `git worktree unlock <path>` first, or fetch the branch by hand |
 | CI compares only the name of the branch: a PR to `main` from the `develop` of a **fork** passes that rule | Only for repositories that accept forks. A human still merges, and GitHub shows the fork |
 | When the installation of Semgrep stops half-way, for example because the disk is full, `scanners.py install` can say later that it is already installed | Semgrep shows `BROKEN (advisory)`. Delete its folder in `~/.cache/agent-kit/scanners` and install it again |
+| `change-reviewer` often gives the line of the diff file instead of the line of the code file: seen in the three runs of 2026-12-27 | The line can be past the end of the file. The path and the scenario were right: look for the code that it describes |
 | A wrong placeholder in `branches.worktree_path` is not reported as a config error | `scripts/agent-worktree.sh` stops with a `KeyError` |
 
 ## Technical decisions
