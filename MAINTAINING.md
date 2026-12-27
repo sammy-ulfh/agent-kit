@@ -22,7 +22,7 @@ update it in [SETUP.md](SETUP.md).
 
 All these paths are inside `template/`, except `copier.yml`. Only `template/` is installed in projects:
 the tests and the documents in the root are not. The text of the root `LICENSE` is the only exception:
-`template/.agent-kit/LICENSE.jinja` includes it, so the names are written once. It never touches the `LICENSE` of a project.
+`template/.agent-kit/LICENSE.jinja` includes it, so the authors are written once. It never touches the `LICENSE` of a project.
 
 ## Change it and test it
 

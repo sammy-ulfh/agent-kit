@@ -158,15 +158,15 @@ project.
 **If agent-kit helps you, please give it a visible credit**, for example in your README. You can copy this line:
 
 ```markdown
-Built with the help of [agent-kit](https://github.com/sammy-ulfh/agent-kit).
+Built with the help of [agent-kit](https://github.com/sammy-ulfh/agent-kit), by https://github.com/sammy-ulfh and https://github.com/InakiGonzalez
 ```
 
 This is a kind request, not a condition of the license.
 
 ## Acknowledgements
 
-This project started from the work of a friend, @InakiGonzalez, who created the original base of
-the agent setup. Thank you for building it and for giving me such a good place to start.
+This project started from the work of a friend, <https://github.com/InakiGonzalez>, who created the
+original base of the agent setup. Thank you for building it and for giving me such a good place to start.
 
 From that base, I expanded and improved it: I organized the workflow, worked on the security, the
 reviews and the tests, and turned it into one repo that can be reused in any project.
