@@ -174,7 +174,7 @@ If you already have a Linear project for this work, use it.
    | `Todo` | Unstarted | The issue is written, and nobody works on it yet | You, or `/plan-issues` when it creates the issue |
    | `In Progress` | Started | The agent works on it | The agent |
    | `In Review` | Started | The PR is open and waits for you | The connection of step 4 |
-   | `Done` | Completed | You merged the PR | The connection of step 4. Never the agent |
+   | `Done` | Completed | You merged the PR | The connection of step 4. The agent, only if you ask it because the connection failed |
 
 3. **If one is missing**, and it is often `In Review`: click the **+** button of its group (**Not verified**: the docs
    only say "the + button"), write the name and save it. Drag `In Review` below `In Progress`.
@@ -246,7 +246,7 @@ The complete name is `feature/abc-42-email-login`. For the same issue, the commi
 #### If you use other names
 
 The names above work without changes. If your team must use others, write them in `.agent-kit/config.toml`. That file
-arrives in step 5, and step 6.7 reminds you.
+arrives in step 5, and 5.2 reminds you.
 
 | What you changed | Where to write it |
 |---|---|
@@ -516,7 +516,9 @@ installation and the updates of the kit.
    `.gitignore`, the kit only adds its part and keeps the rest.
 4. If it says that the project already has Git hooks, [connect them](TROUBLESHOOTING.md#when-you-install). The kit does
    not replace yours.
-5. **Do not commit yet.** Step 6 adds more files to the same commit.
+5. **Only if you used other names in Linear**, write them now in `.agent-kit/config.toml`, as
+   [this table](#if-you-use-other-names) says, and run `scripts/agent-setup.sh`. Step 6 compares them with Linear.
+6. **Do not commit yet.** Step 6 adds more files to the same commit.
 
 **You should see:** a list of created files, and then `agent-kit installed. Next, ...`.
 
@@ -632,9 +634,7 @@ needs a tool to run the commands, such as Node, it also proposes that change.
 **Why:** every agent will trust them.
 
 1. Read the files of the table, and correct what is wrong.
-2. Only if you used other names in Linear, write them in `.agent-kit/config.toml`, as
-   [this table](#if-you-use-other-names) says.
-3. If there are files that agents must never change, list them in `[paths]` of the same file, for example
+2. If there are files that agents must never change, list them in `[paths]` of `.agent-kit/config.toml`, for example
    `protected = ["db/migrations/**"]`.
 
 **You should see:** `python3 .agent-kit/hooks/kitconfig.py show` prints your team key, project, statuses, labels and

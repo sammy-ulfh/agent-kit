@@ -134,11 +134,16 @@ def classic_rules(data: dict) -> dict[str, set[str]]:
     checks = data.get("required_status_checks") or {}
     present = {
         "pull_request": "required_pull_request_reviews" in data,
-        "required_status_checks": bool(checks),
+        "required_status_checks": bool(checks),  # it can be on without any check
         "non_fast_forward": not data.get("allow_force_pushes", {}).get("enabled"),
         "deletion": not data.get("allow_deletions", {}).get("enabled"),
     }
-    return {rule: set(checks.get("contexts", [])) for rule, is_there in present.items() if is_there}
+    contexts = {*checks.get("contexts", []), *(c["context"] for c in checks.get("checks", []))}
+    return {rule: contexts for rule, is_there in present.items() if is_there}
+
+
+def required_checks(rule: dict) -> set[str]:
+    return {c["context"] for c in rule.get("parameters", {}).get("required_status_checks", [])}
 
 
 def why_missing(label: str, active: list[dict], rulesets: list[dict]) -> str:
@@ -184,23 +189,33 @@ def check_protection(root: Path, branch: str, check: str, installing: bool) -> N
     details = {i: github(root, f"rulesets/{i}")[0] or {} for i in sorted({rule["ruleset_id"] for rule in active})}
     for kind, level, label in RULES:
         rules = [rule for rule in active if rule["type"] == kind]
-        contexts = {c["context"] for rule in rules
-                    for c in rule.get("parameters", {}).get("required_status_checks", [])} | classic.get(kind, set())
+        by_classic = kind in classic
+        contexts = None  # of every source, only for the rule about the checks
+        if kind == "required_status_checks" and (rules or by_classic):
+            contexts = {c for rule in rules for c in required_checks(rule)} | classic.get(kind, set())
+            # Only the sources that require our check count: another one can be easy to bypass.
+            rules = [rule for rule in rules if check in required_checks(rule)]
+            by_classic = check in classic.get(kind, set())
         bypass = {details[rule["ruleset_id"]].get("current_user_can_bypass") for rule in rules}
-        if kind == "required_status_checks" and contexts and check not in contexts:
-            report(level, f"`{branch}` requires {', '.join(f'`{c}`' for c in sorted(contexts))}, but the job is called "
-                          f"`{check}`: GitHub would wait for a check that never comes. Require `{check}`")
-        elif "never" in bypass or (kind in classic and strict):
+        if "never" in bypass or (by_classic and strict):
             report("ok", f"`{branch}`: \"{label}\" is on, also for you")
         elif None in bypass:
             report("warn", unknown + f"it does not say who can bypass \"{label}\"")
-        elif bypass or kind in classic:
+        elif bypass or by_classic:
             report("fail", f"`{branch}`: \"{label}\" is on, but your login can bypass it, and so can an agent that uses "
                            "it: " + ("empty the \"Bypass list\" of the ruleset" if bypass else
                                      "turn on \"Do not allow bypassing the above settings\" in classic protection"))
+        elif contexts:
+            report(level, f"`{branch}` requires {', '.join(f'`{c}`' for c in sorted(contexts))}, but the job is called "
+                          f"`{check}`: GitHub would wait for a check that never comes. Require `{check}`")
+        elif contexts is not None:
+            report(level, f"`{branch}`: \"{label}\" is on, but no check is selected: add `{check}`")
+        elif classic_unreadable:
+            report("warn", unknown + f"no ruleset has \"{label}\", and its classic protection is not readable ({error})")
+        elif classic and not active:
+            report(level, f"`{branch}`: \"{label}\" is off in classic protection")
         else:
-            reason = why_missing(label, active, rulesets) if rulesets else f"\"{label}\" is off in classic protection"
-            report(level, f"`{branch}`: {reason}")
+            report(level, f"`{branch}`: {why_missing(label, active, rulesets)}")
     for ruleset in details.values():
         if ruleset.get("bypass_actors") and ruleset.get("current_user_can_bypass") == "never":
             report("warn", f"`{branch}`: the \"Bypass list\" of the ruleset `{ruleset['name']}` is not empty, so somebody "

@@ -45,7 +45,7 @@ follow the same path. Agents update a branch with `git merge origin/<base>`, nev
 - **Blocked:** commit, merge, push, pull and reset on protected branches; force push; `--no-verify`;
   rebase; merging PRs (`gh pr merge`, the GitHub API); PRs to production; reading or editing secret
   files (`paths.secrets`), also through a recursive search that would reach one; protected paths
-  and lockfiles (also deleting or moving one: a person does it); the verification stamp and everything inside `.git/`;
+  and lockfiles (also deleting or moving one by its name: a person does it); the verification stamp and everything inside `.git/`;
   deleting, archiving or merging in Linear, with any server that has "linear" in its name; branches with another name or start point.
 - **Needs a human:** pushing to another remote, URL or branch; editing the agent setup
   (`paths.setup`); approving, submitting or changing a PR or its review with a Linear tool; writes through `gh api`, and GraphQL whose content is not visible; changing
@@ -65,7 +65,8 @@ It reads the text of a command; it does not run it. It does not know what these 
 - code for an interpreter that is not Python, Node, Bun, Deno, Ruby, Perl or PHP;
 - a GitHub MCP server, if you add one: only the Linear tools are checked. Deny its merge and write
   tools in `.claude/settings.json`;
-- `find -exec` and `xargs` that read every file of a folder without naming a secret one.
+- `find -exec` and `xargs` that read every file of a folder without naming a secret one;
+- a lockfile that the command does not name, such as `rm *.lock` or `find . -name package-lock.json -delete`.
 
 It also blocks or asks for a few harmless commands, such as `echo .env >> .gitignore`,
 `jq '.env' package.json`, `cp package-lock.json /tmp/` or a commit message with `DROP TABLE`. Run

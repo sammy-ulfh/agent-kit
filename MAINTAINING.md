@@ -109,13 +109,15 @@ The last review was on **2026-12-26**. Repeat it about every three months, or wh
 1. **The skills with real services and a real person.** On 2026-12-27, `/start-project`, `/plan-issues` and
    `/next-issue` ran with real Claude Code 2.1.358 (Sonnet 5.6) on small temporary projects, but with a fake Linear
    server, a fake `gh`, a local remote and another model as the user. `/address-review` was not run. These runs are not in `tests/`: they need an account, and
-   their answers change each time.
+   their answers change each time. After the first real installation, `/start-project` ran again on a project with code, a
+   `CLAUDE.md` that contradicted the kit, two lockfiles and a vulnerable dependency, up to the delivery, and
+   `/setup-check` ran with each naming style of Linear's tools, alone and with a second Linear server. The same fakes were used.
 2. **The deny rules of `.claude/settings.json`** with their `!` exceptions: the format comes from the
    documentation. The guard applies the same rule on its own.
 3. **GitHub Actions.** The workflow never ran on GitHub. `agent-verify.sh --ci` ran locally with the real scanners,
    and zizmor reports nothing on the workflow.
 4. **`gh pr create`, replies in review threads, the GitHub–Linear integration and Linear itself** against the
-   real services. `/setup-check` was not run. The steps of SETUP.md for them come from the official docs of
+   real services. The command that creates the ruleset was compared with the API docs, and never sent to GitHub. The steps of SETUP.md for them come from the official docs of
    [Linear](https://linear.app/docs/github),
    [GitHub](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/creating-rulesets-for-a-repository)
    and [Claude Code](https://code.claude.com/docs/en/mcp), read on 2026-12-27. What they do not confirm is marked "Not verified" there.

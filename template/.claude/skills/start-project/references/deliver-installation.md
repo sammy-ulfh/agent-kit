@@ -6,8 +6,9 @@ deliver them. Each step stops the next one if it fails.
 1. **The issue.** Its ID is in the branch name. Read it in Linear: it must exist, be in the configured project, be
    about installing the kit and not be Done. If not, **stop**: the person creates that issue, never you, and corrects
    the branch name if necessary (`git branch -m <new name>`).
-2. **Commit** everything together: `chore: install agent-kit (<ID>)`. Look at `git status` first: no secret, no file
-   that the summary did not have.
+2. **Check and commit.** Run `scripts/agent-setup.sh` and then `scripts/agent-doctor.sh`, and stop if a `✗` is left. Look at
+   `git status`: no secret, and every file is one of the kit or one of the summary. Then commit everything together:
+   `chore: install agent-kit (<ID>)`.
 3. **Verify:** `scripts/agent-verify.sh --report .agent-kit-verify-report.md`. A vulnerability that was already there
    also makes it fail: solve it as `secure-change`, `references/dependencies.md` says, with the person's approval.
 4. **Independent review**, as in `linear-issue-workflow` step 7, against the installation issue and the summary that
@@ -18,7 +19,7 @@ deliver them. Each step stops the next one if it fails.
    command.
 6. **PR:** `gh pr create --base <base> --title "chore: install agent-kit (<ID>)" --body-file .agent-kit-pr-body.md`, with
    the body of `linear-issue-workflow` step 8.
-7. **CI:** `gh pr checks --watch`. If it is red, correct it on this branch, from point 2.
+7. **CI:** `gh pr checks --watch`. If it says that there are no checks yet, wait a little and repeat. If it is red, correct it on this branch, from point 2.
 8. **The first automation.** The issue must move to `in_review` by itself. **Do not move it**: this PR is the test of the
    connection between Linear and GitHub. If it does not move in a few minutes, tell the person to stop and correct the
    connection before merging.

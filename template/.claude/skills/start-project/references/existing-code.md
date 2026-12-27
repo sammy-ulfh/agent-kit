@@ -27,7 +27,8 @@ files outside the agent-kit block, so that each rule is in one place.
 ## JavaScript: one package manager
 1. Find the one that the project really uses: `packageManager` in `package.json`, the commands in CI and the README, and
    the lockfile that changed last (`git log -1 --format=%cs -- <lockfile>`). If they disagree, ask.
-2. You never delete a lockfile. Give the person the exact command for the others, such as `git rm yarn.lock`, and wait.
+2. You never delete a lockfile. Give the person the exact command for the others, with its folder, such as
+   `cd <folder> && git rm yarn.lock`, and wait.
 3. `install` uses the lockfile and never changes it: `npm ci`, `pnpm install --frozen-lockfile`,
    `yarn install --immutable` (Yarn 1: `--frozen-lockfile`) or `bun install --frozen-lockfile`.
 4. CI needs the same manager and version. GitHub's runners and `actions/setup-node` bring npm; for another one, propose

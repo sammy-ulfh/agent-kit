@@ -136,7 +136,7 @@ def positionals(tokens: list[str], *opts_with_value: str) -> list[str]:
 def check_path(path: str, action: str, v: Verdict, removed_by: str = "") -> None:
     """action: read | write. Applies secret, protected, lockfile and setup rules.
 
-    removed_by: the command, when it deletes or moves the file."""
+    removed_by: the command, with its folder, when it deletes or moves the file."""
     root, rel = hooklib.relative_to_root(path)
     cfg = hooklib.config_for(root)
     name = PurePosixPath(path).name
@@ -166,6 +166,11 @@ def check_path(path: str, action: str, v: Verdict, removed_by: str = "") -> None
                "never by editing the lockfile.")
     if kitconfig.path_matches(rel, paths["setup"]):
         v.ask(f"`{rel}` is part of the agent setup (paths.setup). Changing it needs human approval.")
+
+
+def command_in(cwd: str, words: list[str]) -> str:
+    """For a person to paste: their terminal is in another folder, often in another checkout."""
+    return f"cd {shlex.quote(cwd)} && {shlex.join(words)}"
 
 
 def names_secret(cfg: dict, text: str, shell_glob: bool = True) -> bool:
@@ -383,7 +388,7 @@ def check_git(args: list[shell.Word], cwd: str, alone: bool, v: Verdict) -> None
     v.branch_changed = v.branch_changed or changes_branch(sub, rest, cwd)
     if sub in {"rm", "mv"}:
         for path in positionals(rest):
-            check_path(hooklib.absolute(path, cwd), "write", v, removed_by=shlex.join(["git", *args]))
+            check_path(hooklib.absolute(path, cwd), "write", v, removed_by=command_in(cwd, ["git", sub, *rest]))
 
     name, start = created_branch(sub, rest)
     if name is not None:
@@ -594,7 +599,7 @@ def check_command(words: list[shell.Word], stdin: str, cwd: str, alone: bool, v:
         if rule["regex"].search(text):
             v.ask(rule["message"])
     for target in write_targets(prog, args):
-        check_path(hooklib.absolute(target, cwd), "write", v, shlex.join(words) if prog in FILE_REMOVERS else "")
+        check_path(hooklib.absolute(target, cwd), "write", v, command_in(cwd, words) if prog in FILE_REMOVERS else "")
 
     if prog == "git":
         check_git(args, cwd, alone, v)

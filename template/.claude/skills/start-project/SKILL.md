@@ -115,6 +115,7 @@ Only what is useful:
 | `docs/project/overview.md` | Product, users, scope and what is out of it, main flows, architecture, decisions with their reasons, assumptions, open questions. Split it only if it becomes hard to read |
 | `docs/project/change-plan.md` | Only for a major change: the parts in step 3, with numbered stages |
 | `.agent-kit/config.toml` | Only `install` and `verify`, with the commands that worked. After editing it, run `scripts/agent-setup.sh` |
+| Old files with rules (`CLAUDE.md`, `CONTRIBUTING.md`…) | Only the edits of the table of old rules, from `references/existing-code.md` |
 | `.gitignore`, `agent-verify.yml`, style config | Only the changes that you proposed in step 4 |
 
 - **Never overwrite or duplicate** what the project already has. Link to an existing document instead of

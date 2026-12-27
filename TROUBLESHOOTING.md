@@ -103,6 +103,7 @@ Ruff: `extend-exclude = [".agent-kit"]`.
 | `is not enforced: set "Enforcement status" to Active` | The ruleset is Disabled, which is how GitHub creates it | Open it and choose **Active** |
 | `is active but has no rule for this branch` | The branch is not in its targets | Add `main` and `develop` in **Target branches** |
 | `requires ..., but the job is called ...` | The required check has another name, so GitHub waits for it forever | In **Require status checks to pass**, delete that one and add the name of the message |
+| `no check is selected` | The rule is on, but its list is empty | In **Require status checks to pass**, add `agent-verify` |
 | `your login can bypass it`, or the `Bypass list` is not empty | Somebody is on the bypass list | Empty the list |
 | `also has a classic protection rule` | The branch has a ruleset and also an old rule | Delete the old one in **Settings → Branches** |
 | `does not have the form of an issue of the team` | The team key in the branch name is not the one of the config | Run the command of the message |

@@ -395,13 +395,15 @@ class OtherRulesTests(GuardTable):
 
     def test_deleting_or_moving_a_lockfile_is_for_a_person(self):
         """The message has the exact command that the person must run."""
+        (self.wt / "web").mkdir(exist_ok=True)
         for command in ("rm package-lock.json", "rm -f web/yarn.lock", "mv pnpm-lock.yaml old.yaml", "mv old.lock uv.lock",
                         "git rm package-lock.json", "git rm -q --cached web/yarn.lock", "git mv yarn.lock web/yarn.lock",
                         "unlink bun.lock"):
-            self.assertDecision("deny", [command, f"npm ci && {command}"], says=f"`{command}`")
-            self.assertDecision("deny", [command], says="Only a person")
+            self.assertDecision("deny", [command, f"npm ci && {command}"], says=f"`cd {self.wt} && {command}`")
         self.assertDecision("deny", ["rm -rf node_modules package-lock.json"], says="Only a person")
-        self.assertDecision("deny", [f"git -C {self.wt} rm uv.lock"], cwd=self.main, says=f"`git -C {self.wt} rm uv.lock`")
+        # The terminal of the person is in another folder, often in another checkout with the same file.
+        self.assertDecision("deny", ["cd web && rm yarn.lock"], says=f"`cd {self.wt}/web && rm yarn.lock`")
+        self.assertDecision("deny", [f"git -C {self.wt} rm uv.lock"], cwd=self.main, says=f"`cd {self.wt} && git rm uv.lock`")
         self.assertDecision("allow", ["git rm calc.py", "git mv calc.py sums.py", "rm calc.py", "mv a.py b.py",
                                       "git add package-lock.json", "npm install", "git rm --cached notes.md"])
 

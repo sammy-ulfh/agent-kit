@@ -14,7 +14,8 @@ description: Read-only check that Linear matches .agent-kit/config.toml — team
 3. **Which Linear server?** Look at the names of your own tools, `mcp__<server>__<tool>`, also the
    ones that you must load first. List every server with "linear" in its name, in any case.
    - The one of the project is `linear`, and `.mcp.json` must give it the address
-     `https://mcp.linear.app/mcp`. Report the server that you use and its address.
+     `https://mcp.linear.app/mcp`. Report the server that you use and that address. Say that a server also called
+     `linear` in the person's own settings would replace it: `claude mcp get linear` shows the one in use.
    - Another one, such as `claude_ai_Linear` or a plugin → ⚠: it can use another account or workspace, and
      its tools are not in the allow list. If there are several, name them all, use only `linear`, and
      recommend turning off the others for this project in `/mcp`.

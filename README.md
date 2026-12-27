@@ -105,7 +105,7 @@ flowchart LR
 
 | Protection | Examples | Its limit |
 |---|---|---|
-| **Blocked on your computer**, by the guard and the Git hooks (checks that Git runs before each commit) | The agent cannot push to `main` or `develop`, merge a PR, push or open a PR before the checks pass, read `.env` files, delete a lockfile, or delete in Linear | The guard reads the text of a command, so it cannot see what a script does inside. It also blocks some harmless commands |
+| **Blocked on your computer**, by the guard and the Git hooks (checks that Git runs before each commit) | The agent cannot push to `main` or `develop`, merge a PR, push or open a PR before the checks pass, read `.env` files, delete a lockfile by its name, or delete in Linear | The guard reads the text of a command, so it cannot see what a script does inside. It also blocks some harmless commands |
 | **Asked first**, by the guard | Changes to the setup files, deleting folders, or approving a PR through Linear | You decide: read before you say yes |
 | **Only an instruction** to the agent | Create no issue without your approval, add `agent-ready` only to the issues you name, get the independent review, stop when in doubt | Nothing prevents a mistake: look at the result |
 | **Depends on GitHub** | No merge without a PR and a green check | Only if you [create the rules](SETUP.md#8-protect-main-and-develop-on-github). A private repo with a Free plan cannot have them |

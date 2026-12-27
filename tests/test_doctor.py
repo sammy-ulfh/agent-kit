@@ -96,6 +96,29 @@ class ProtectionTests(FakeRunTests):
         self.assertOnly(self.problems(self.protection(rules=[RULES[0], other, *RULES[2:]])),
                         "fail", "`verify`", f"`{CHECK}`")
 
+    def test_only_a_check_that_you_cannot_bypass_counts(self):
+        def checks(*contexts: str, ruleset: int = 1) -> dict:
+            return {"type": "required_status_checks", "ruleset_id": ruleset,
+                    "parameters": {"required_status_checks": [{"context": c} for c in contexts]}}
+        rest = [RULES[0], *RULES[2:]]
+        self.assertOnly(self.problems(self.protection(rules=[*rest, checks()])), "fail", "no check is selected")
+        empty = {**CLASSIC, "required_status_checks": {"strict": True, "contexts": [], "checks": []}}
+        self.assertOnly(self.problems(self.protection(rules=[], enforcement="", classic=(0, json.dumps(empty), ""))),
+                        "fail", "no check is selected")
+        two = self.protection(rules=[*rest, checks("lint"), checks(CHECK, ruleset=2)], answers={
+            "/rulesets/2": (0, json.dumps({"id": 2, "name": "Loose", "current_user_can_bypass": "always"}), "")})
+        self.assertOnly(self.problems(two), "fail", "your login can bypass")
+        loose = (0, json.dumps({**CLASSIC, "enforce_admins": {"enabled": False}}), "")
+        self.assertIn("fail", [level for level, _ in self.protection(rules=[*rest, checks("lint")], classic=loose)])
+
+    def test_a_missing_rule_with_classic_protection(self):
+        partial = (0, json.dumps({**CLASSIC, "allow_deletions": {"enabled": True}}), "")
+        self.assertOnly(self.problems(self.protection(rules=[], enforcement="disabled", classic=partial)),
+                        "warn", "off in classic protection")
+        hidden = self.problems(self.protection(rules=RULES[:1], classic=(1, "", "gh: Not Found (HTTP 404)")))
+        self.assertEqual([level for level, _ in hidden], ["warn"] * 3)
+        self.assertIn("could NOT", hidden[0][1])
+
     def test_bypass(self):
         for bypass in ("always", "pull_requests_only", "exempt"):
             with self.subTest(bypass=bypass):
