@@ -24,7 +24,7 @@ To learn what the kit is and see the path in one diagram, read the [README](READ
 **A teammate who joins later:** do step 1, clone the repo, run `scripts/agent-setup.sh` on `develop`, and do 4.2 and 9.1.
 
 **How to read a step.** *Why* says what it is for. *You should see* tells you that it worked: if you see something
-else, stop there and look in [Troubleshooting](TROUBLESHOOTING.md). **(Not verified)** marks a name on the screen that
+else, stop there and look in [Troubleshooting](TROUBLESHOOTING.md). **Not verified** marks a name on the screen that
 the official docs do not confirm: look for something similar.
 
 ### Words used here
@@ -177,8 +177,8 @@ If you already have a Linear project for this work, use it.
    | `In Review` | Started | The PR is open and waits for you | The connection of step 4 |
    | `Done` | Completed | You merged the PR | The connection of step 4. Never the agent |
 
-3. **If one is missing**, and it is often `In Review`: click the **+** button of its group **(Not verified:** the docs
-   only say "the + button"**)**, write the name and save it. Drag `In Review` below `In Progress`.
+3. **If one is missing**, and it is often `In Review`: click the **+** button of its group (**Not verified**: the docs
+   only say "the + button"), write the name and save it. Drag `In Review` below `In Progress`.
 4. **If one has another name**, such as `To Do`: click `···` next to it, choose **Edit**, correct the name and save it.
 5. Leave the others, such as `Backlog` and `Canceled`. The agent takes no issues from them.
 
@@ -192,10 +192,12 @@ If your team needs another name, see [If you use other names](#if-you-use-other-
 work.
 
 1. In **Team settings**, open **Issues → Labels**.
-2. Look at the labels that you already have. If one is the same with other capitals, such as `Feature`, click on its name
-   and change it to `feature`. If it belongs to the whole workspace, it changes for all the teams.
-3. Create the five labels of the first table and the three of the second one, **one at a time, in lowercase**. Do not put
-   them in a label group: this was not tested.
+2. Look at the labels that you already have. If one has the same meaning, such as `Bug` or `Feature`, click on its name
+   and change it to the name of the table: `Bug` to `fix`, and `Feature` to `feature`. If a label belongs to the whole
+   workspace, it changes for all the teams.
+3. Create the labels that are missing from the two tables below, **one at a time, in lowercase**: click the button to
+   create a label (**Not verified**: the docs do not give its name), write the name, choose any color and save it. Do not
+   put them in a label group: this was not tested.
 
 **Type labels.** Every issue needs **exactly one**, and it decides the branch name:
 
@@ -224,7 +226,9 @@ The complete name is `feature/abc-42-email-login`. For the same issue, the commi
 | Commit | `feat: add email login (ABC-42)` |
 | PR title | `feat: add email login (ABC-42)` |
 
-- The first word of a commit comes from another list, so a `feature` issue has `feat` commits. The agent chooses it.
+- The first word of a commit comes from another list, so a `feature` issue has `feat` commits. The agent chooses it. If
+  you commit yourself, use one of these: `feat`, `fix`, `docs`, `refactor`, `test`, `perf`, `build`, `ci`, `chore`, `style`
+  or `revert`.
 - The kit does not let the agent create a branch or open a PR with another format. It also refuses a commit
   with another format, also from you.
 - Linear suggests a branch name in each issue. **It is not used**: do not copy it.
@@ -247,9 +251,9 @@ arrives in step 5, and step 6.6 reminds you.
 
 | What you changed | Where to write it |
 |---|---|
-| A status | `[linear.states]`. For example, `todo = "Ready"` |
+| A status | `[linear.states]`. The keys are `todo`, `in_progress`, `in_review` and `done`: change only the text between quotes. For example, `in_progress = "Doing"` |
 | A type label | The list `types` in `[branches]`. Only lowercase letters and digits: no spaces, no `-` |
-| A control label | `[linear.labels]`. Better keep the original names: the documents of the kit use them |
+| A control label | `[linear.labels]`. The keys are `ready`, `needs_human` and `found`. Better keep the original names: the documents of the kit use them |
 
 After you change the file, run `scripts/agent-setup.sh`. To see the names that the agent uses, run
 `python3 .agent-kit/hooks/kitconfig.py show`.
@@ -258,7 +262,8 @@ After you change the file, run `scripts/agent-setup.sh`. To see the names that t
 
 *Once per Linear team.* **Why:** the agent needs to know what to do and how to check it. The template reminds you.
 
-1. In **Team settings**, open **Templates** and create a new template for **issues**. Choose a standard one, not a form.
+1. In **Team settings**, open **Templates** and create a new template for **issues** (**Not verified**: the docs do not
+   give the name of the button). Choose a standard one, not a form.
 2. Name it `Agent issue`.
 3. Paste this in the description:
 
@@ -401,7 +406,7 @@ administrator of the repo or, for all the repos of an organization, an owner of 
 5. Click **Install**, and log in to GitHub if it asks.
 
 If GitHub was already connected, you only need to add this repo: on GitHub, open the settings of the installed Linear app
-and select it there **(Not verified:** look in your GitHub settings, in **Applications)**.
+and select it there (**Not verified**: look in your GitHub settings, in **Applications**).
 
 Linear can also offer access to the code, to show the changes inside Linear. The kit does not need it.
 
@@ -456,7 +461,8 @@ If you ask for changes in the PR, the issue stays in `In Review`.
 
 ### 4.4. Check that Linear is ready
 
-Do not continue until every line is true:
+Do not continue until every line is true. If you decided to [use other names](#if-you-use-other-names), read yours in
+place of these:
 
 - [ ] I wrote down the team key (`ABC`), the exact name of the project (`My Shop`) and the ID of the installation issue
       (`ABC-1`).
@@ -566,7 +572,8 @@ If the repo is public, it asks you before it writes prices or strategy.
 1. Read the commands that it proposes to install and check your project.
 2. Say yes to the ones that are correct. It only runs those, and saves the ones that work.
 
-Without code there is nothing to test, so it proposes a provisional check, and your first issue replaces it. If GitHub
+Without code there is nothing to test, so it proposes a provisional check. The first issue that `/plan-issues` creates
+replaces it with a real one. If GitHub
 needs a tool to run the commands, such as Node, it also proposes that change.
 
 **You should see:** the result of each command.
@@ -767,8 +774,8 @@ Choose one way. You can mix them:
 | **In conversation** | Write `/plan-issues` and a topic, such as `/plan-issues discount codes`. It asks what it needs to know |
 | **Directly in Linear** | Write them yourself, as below |
 
-**With `/plan-issues`:** read the complete list that it shows, correct it, and approve it. It must create nothing until
-you do.
+**With `/plan-issues`:** write it in Claude Code, in the same session of step 9 or in a new one on `develop`. Read the
+complete list that it shows, correct it, and approve it. It must create nothing until you do.
 
 **Directly in Linear**, for each issue:
 
@@ -795,13 +802,16 @@ you do.
 
 ## 11. First issue
 
-*Every day, once per issue.* Choose a small issue for the first time. In this example its ID is `ABC-2`.
+*Every day, once per issue.* In this example, the ID of the issue is `ABC-2`. Which one do you choose the first time?
+- **New project without code:** the first one of `/plan-issues`, because it creates the minimum project with a real check.
+- **Project with code:** a small one.
 
 ### 11.1. Start the agent
 
-1. In the folder of your project, on `develop`, run `claude`.
-2. Write `/next-issue ABC-2`.
-3. If Claude Code asks for permission during the work, read the command, and say yes only if you understand it. To
+1. If Claude Code is still open, write `/exit`, so that the issue starts in a clean session.
+2. In the folder of your project, on `develop`, run `claude`.
+3. Write `/next-issue ABC-2`.
+4. If Claude Code asks for permission during the work, read the command, and say yes only if you understand it. To
    choose how often it asks, read [Permission modes](template/docs/agent-process.md#permission-modes).
 
 Without an ID, `/next-issue` takes the issue with `agent-ready` that has the highest priority. With an ID, it takes
@@ -845,8 +855,10 @@ or incomplete.
 
 ### 11.4. If something must change
 
-1. Comment on the lines of the PR, on GitHub.
-2. In the same session, or in a new one opened in your project folder, write `/address-review ABC-2`.
+1. In the PR on GitHub, click **Files changed**, put the mouse over a line, click **+**, write your comment and click
+   **Start a review**.
+2. When you have written all your comments, **submit the review**. Until you do, nobody else can see your comments, and neither can the agent.
+3. In the same session, or in a new one opened in your project folder, write `/address-review ABC-2`.
 
 **You should see:** new commits in the same PR, and an answer to each comment. The agent only acts on
 comments from the owner of the repo and people who can write in it.
