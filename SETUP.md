@@ -200,6 +200,10 @@ work.
 3. If a label has the same meaning as one of the tables below, such as `Bug` or `Feature`, click on its name and change
    it: `Bug` to `fix`, and `Feature` to `feature`. **If it is inherited, it changes for all the teams**: check first which
    teams use it. If another one does, leave it and create yours.
+   A new workspace can already have `Feature` or `Improvement`. If another team uses it and Linear refuses `feature` because
+   the name exists, create a label with another lowercase name, such as `feat` or `improve`, and use it in place of the
+   original one in `types`, as [this table](#if-you-use-other-names) says. Do not write `Feature` there: the config only
+   accepts lowercase.
 4. Create the labels that are missing from the two tables, **one at a time, in lowercase**: click **New label**, write the
    name, choose any color and save it. If Linear says that the name already exists in the workspace, your team already
    inherits it: do not create it again.
@@ -253,8 +257,8 @@ The complete name is `feature/abc-42-email-login`. For the same issue, the commi
 | `needs-human` | The agent | When it stops because it needs your answer | **You**, after you answer. The agent never removes it |
 | `agent-found` | The agent | When it finds a problem outside its task and creates a new issue for it | Nobody: it stays, to show where the issue came from. The agent does not work on that issue until you decide it |
 
-**You should see:** eight labels, between the ones of the team and the inherited ones: `feature`, `fix`, `improvement`, `docs`, `chore`, `agent-ready`,
-`needs-human` and `agent-found`.
+**You should see:** eight labels, between the ones of the team and the inherited ones: `feature`, `fix`, `improvement`,
+`docs`, `chore`, `agent-ready`, `needs-human` and `agent-found`, or the names that you chose in their place.
 
 #### If you use other names
 
@@ -607,10 +611,13 @@ the kit already added the address of Linear.
    project: it can see the other projects of that team. It does not cover the data of the workspace either, such as the
    shared labels.
 4. Go back to the terminal.
-5. Does the list have another Linear, such as `claude.ai Linear`? That is the connector of your Claude account, and it can
+5. **Was `linear` already connected, with access to more teams?** In `/mcp`, choose it, clear the authentication, log in
+   again and choose only the team of this project.
+6. Does the list have another Linear, such as `claude.ai Linear`? That is the connector of your Claude account, and it can
    reach more teams than you chose here. Choose it in `/mcp` and disable it: this turns it off only in this project.
+7. In every case, confirm it. Ask the agent: `List the Linear teams that you can see`.
 
-**You should see:** `/mcp` shows `linear` as connected.
+**You should see:** `/mcp` shows `linear` as connected, and the agent lists only the team of this project.
 
 **If it fails:** see [When you prepare Linear and GitHub](TROUBLESHOOTING.md#when-you-prepare-linear-and-github).
 
@@ -649,6 +656,8 @@ If the repo is public, it asks you before it writes prices or strategy.
 
 1. Read the commands that it proposes to install and check your project.
 2. Say yes to the ones that are correct. It only runs those, and saves the ones that work.
+
+In JavaScript projects, it recommends a package manager for a new project, and keeps the one of an existing project.
 
 Without code there is nothing to test, so it proposes a provisional check. The first issue that `/plan-issues` creates
 replaces it with a real one. If GitHub
@@ -1033,8 +1042,11 @@ comments from the owner of the repo and people who can write in it.
 
 ## Update the kit later
 
-*Whenever you want the improvements of the kit.* Create an issue with the label `chore`, as in 2.6. As in step 7, the ID
-goes in lowercase in the branch, and in capitals in the commit and the PR. Start with nothing pending in `git status`:
+*Whenever you want the improvements of the kit.* **Create the issue before the branch**, with the label `chore`, as in 2.6:
+its number goes in the branch, the commit and the PR. As in step 7, the ID goes in lowercase in the branch, and in capitals
+in the commit and the PR. **Never use the ID of another issue**: the PR would close it.
+
+Start with nothing pending in `git status`:
 
 ```bash
 git fetch
@@ -1045,6 +1057,8 @@ git diff
 ```
 
 `git status` also shows the new files, which `git diff` leaves out.
+
+If the branch has another number, rename it before you push: `git branch -m chore/<id-in-lowercase>-update-agent-kit`.
 
 Copier asks the same questions again, with your old answers already filled in. Accept them, also
 if you changed the config after the installation: your changes in the files that you may edit stay.
@@ -1059,6 +1073,9 @@ git commit -m "chore: update agent-kit (<ID-IN-CAPITALS>)"
 git push -u origin chore/<id-in-lowercase>-update-agent-kit
 gh pr create --base develop --title "chore: update agent-kit (<ID-IN-CAPITALS>)" --body "Closes <ID-IN-CAPITALS>"
 ```
+
+After the update, close the Claude Code sessions that are open in this project with `/exit`, and open them again: they keep
+the old instructions.
 
 Good to know:
 - An update never changes `AGENTS.project.md` or `docs/project/`. A project that you described before
@@ -1085,8 +1102,10 @@ Good to know:
 
 **Confirmed with real services, on Linux:** the installation in an existing project, an update without conflicts, the four
 scanners, the `agent-verify` check, limiting the Linear login to one team (6.2), and the issue moving to `In Review` and
-`Done`.
+`Done`. `/start-project` also ran for a major change in an existing project, in the version before the last changes to this
+guide.
 
 **Not verified:** `/next-issue`, `/plan-issues` and `/address-review` in full, the GitHub ruleset (8), macOS and other
-agents. The menus of Linear and GitHub come from the official docs, read on 2026-12-27, and from what a person saw in a first
-real installation. They can change. The details are in [Not verified](MAINTAINING.md#not-verified).
+agents. The menus of Linear and GitHub come from the official docs, read on 2026-12-27, and the reviews on
+GitHub also from what a person saw in a first real installation. In the real Linear, only these names were seen: `New label`, `N labels inherited from workspace`, the two descriptions of the template and
+`Default properties`. They can change. The details are in [Not verified](MAINTAINING.md#not-verified).

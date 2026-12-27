@@ -153,7 +153,8 @@ For Copilot, this comes from its official docs, read on 2026-12-27:
 
 **Not verified yet:**
 - `/next-issue`, `/plan-issues` and `/address-review` have not run in full with the real Linear and GitHub. The
-  installation, an update without conflicts, the scanners, the check on GitHub and the connection with Linear have.
+  installation, an update without conflicts, the scanners, the check on GitHub and the connection with Linear have, and
+  `/start-project` ran in the version before the last changes to the guide.
 - The rules that protect the branches on GitHub (the ruleset) were not created on the real GitHub.
 - It was only run on Linux. macOS is prepared but not tested.
 - The optional files for Codex and Antigravity were not tested with either, and the kit was not tested with GitHub Copilot.

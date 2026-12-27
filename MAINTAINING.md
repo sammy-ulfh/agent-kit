@@ -129,7 +129,8 @@ The last review was on **2026-12-26**. Repeat it about every three months, or wh
 
 **Confirmed in the first real test**, with real services on Linux, so no longer in this list: the installation in an existing
 project, an update without conflicts, the four scanners, the `agent-verify` check on GitHub, limiting the Linear login to
-one team, and the issue moving to `In Review` and `Done`.
+one team, and the issue moving to `In Review` and `Done`. `/start-project` also ran for real, for a major change in an
+existing project, but in the version before the documentation changes that came out of this test.
 
 1. **`/next-issue`, `/plan-issues` and `/address-review` in full**, with real services and a real person. On
    2026-12-27, `/start-project`, `/plan-issues` and `/next-issue` ran with real Claude Code 2.1.358 (Sonnet 5.6) on small
@@ -141,7 +142,8 @@ one team, and the issue moving to `In Review` and `Done`.
    documentation. The guard applies the same rule on its own.
 3. **The GitHub ruleset.** The command that creates it was compared with the API docs, and never sent to GitHub.
 4. **Replies in review threads** on the real GitHub, **and the exact names in the menus** of Linear and GitHub. The steps of
-   SETUP.md for them come from the official docs of
+   SETUP.md for them come from the official docs. Only these names were seen in the real Linear: `New label`,
+   `N labels inherited from workspace`, the two descriptions of the template and `Default properties`. The docs are those of
    [Linear](https://linear.app/docs/github),
    [GitHub](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/creating-rulesets-for-a-repository)
    and [Claude Code](https://code.claude.com/docs/en/mcp), read on 2026-12-27. What they do not confirm is marked "Not verified" there.
