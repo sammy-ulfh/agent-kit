@@ -107,8 +107,7 @@ The last review was on **2026-12-26**. Repeat it about every three months, or wh
 
 1. **The skills with real services and a real person.** On 2026-12-27, `/start-project`, `/plan-issues` and
    `/next-issue` ran with real Claude Code 2.1.358 (Sonnet 5.6) on small temporary projects, but with a fake Linear
-   server, a fake `gh`, a local remote and another model as the user. `/address-review` and a later run of
-   `/start-project`, with an issue and a PR, were not run. These runs are not in `tests/`: they need an account, and
+   server, a fake `gh`, a local remote and another model as the user. `/address-review` was not run. These runs are not in `tests/`: they need an account, and
    their answers change each time.
 2. **The deny rules of `.claude/settings.json`** with their `!` exceptions: the format comes from the
    documentation. The guard applies the same rule on its own.

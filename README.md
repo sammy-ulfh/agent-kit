@@ -128,8 +128,8 @@ flowchart LR
   in Linear or in the guard prevents it.
 
 **Not verified yet:**
-- The current version was tested with local repos and simulated services. It has not run from start to
-  finish with a real agent, Linear and GitHub.
+- The current version was tested with a real agent in small temporary projects, but with a simulated Linear,
+  GitHub and user. It has not run with the real services from start to finish.
 - It was only run on Linux. macOS is prepared but not tested.
 - There are optional files for Codex and Antigravity, two other agents. They were not tested with
   either.
